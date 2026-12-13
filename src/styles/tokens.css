@@ -1,0 +1,165 @@
+/* Ply design tokens: "Calm glass".
+   Light values live on :root; dark redefines tokens only, so every component reads the same names. */
+
+:root {
+  color-scheme: light dark;
+
+  /* Type: system stack only (SF Pro on Apple), no downloads */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+  --fs-12: 0.75rem;
+  --fs-13: 0.8125rem;
+  --fs-15: 0.9375rem;
+  --fs-17: 1.0625rem;
+  --fs-20: 1.25rem;
+  --fs-24: 1.5rem;
+  --fs-32: 2rem;
+  --fs-44: 2.75rem;
+  --fs-60: 3.75rem;
+  --track-tight: -0.022em;
+  --track-display: -0.034em;
+
+  /* Space (4pt grid) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+  --s-16: 64px;
+  --s-24: 96px;
+
+  /* Radius: by hierarchy, not one value for everything */
+  --r-xs: 6px;   /* tiny marks, move-list cells */
+  --r-sm: 10px;  /* inputs inside panels, board */
+  --r-md: 14px;  /* inner cards, buttons */
+  --r-lg: 22px;  /* panels */
+  --r-xl: 30px;  /* hero surfaces */
+  --r-pill: 999px;
+
+  /* Glass */
+  --blur: 24px;
+  --glass-filter: blur(var(--blur)) saturate(1.6);
+
+  /* Ground: soft sage-neutral with one top light */
+  --ground: #ECEFEB;
+  --ground-top: #F4F6F3;
+  --ground-bottom: #E5E9E4;
+  --ground-light: rgba(255, 255, 255, 0.7);
+
+  /* Panels */
+  --panel: rgba(255, 255, 255, 0.62);
+  --panel-strong: rgba(255, 255, 255, 0.8);
+  --panel-sunk: rgba(23, 32, 28, 0.04);
+  --panel-border: rgba(23, 32, 28, 0.08);
+  --panel-highlight: rgba(255, 255, 255, 0.9);
+  --bar: rgba(244, 246, 243, 0.72);
+
+  /* Ink */
+  --ink: #17201C;
+  --ink-2: #55605B;
+  --ink-3: #87918C;
+  --hairline: rgba(23, 32, 28, 0.09);
+  --hairline-strong: rgba(23, 32, 28, 0.16);
+
+  /* Action: ink-filled primary keeps green for the board and the grades */
+  --action: #17201C;
+  --action-ink: #F6F8F6;
+  --action-hover: #2A3430;
+  --tint: rgba(23, 32, 28, 0.06);
+  --tint-hover: rgba(23, 32, 28, 0.1);
+  --focus: #4C6B8A;
+
+  /* Results */
+  --win: #2F8A5B;
+  --loss: #C24A48;
+  --draw: #87918C;
+
+  /* Board: cream + muted sage */
+  --sq-light: #EFE9DA;
+  --sq-dark: #8FA38B;
+  --coord-on-light: rgba(70, 88, 66, 0.85);
+  --coord-on-dark: rgba(247, 243, 232, 0.92);
+  --arrow: #1F6E50; /* read by Board.astro at mount: SVG attributes can't take var() */
+  --eval-white: #F5F2EA;
+  --eval-black: #2A312E;
+
+  /* Grades: glyph is the primary signal, colour the secondary */
+  --g-brilliant: #1C9AA6;
+  --g-great: #4A78CC;
+  --g-best: #2F9460;
+  --g-excellent: #84A83A;
+  --g-good: #7E9A8E;
+  --g-book: #A07D55;
+  --g-inaccuracy: #D2A21E;
+  --g-mistake: #E0672E;
+  --g-miss: #B8558F;
+  --g-blunder: #C8383A;
+
+  /* Shadows: layered and soft */
+  --shadow-sm: 0 1px 1px rgba(16, 24, 20, 0.04), 0 2px 6px -2px rgba(16, 24, 20, 0.08);
+  --shadow-panel: 0 1px 1px rgba(16, 24, 20, 0.03), 0 10px 28px -10px rgba(16, 24, 20, 0.12), 0 28px 56px -24px rgba(16, 24, 20, 0.1);
+  --shadow-float: 0 2px 4px rgba(16, 24, 20, 0.06), 0 18px 40px -12px rgba(16, 24, 20, 0.24), 0 40px 80px -30px rgba(16, 24, 20, 0.2);
+  --shadow-board: 0 1px 2px rgba(16, 24, 20, 0.08), 0 20px 50px -18px rgba(30, 44, 34, 0.35);
+
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #111614;
+    --ground-top: #171D1B;
+    --ground-bottom: #0D1110;
+    --ground-light: rgba(255, 255, 255, 0.035);
+
+    --panel: rgba(32, 40, 37, 0.62);
+    --panel-strong: rgba(38, 47, 44, 0.86);
+    --panel-sunk: rgba(255, 255, 255, 0.035);
+    --panel-border: rgba(255, 255, 255, 0.075);
+    --panel-highlight: rgba(255, 255, 255, 0.07);
+    --bar: rgba(20, 26, 24, 0.72);
+
+    --ink: #ECF1EE;
+    --ink-2: #A4AFAA;
+    --ink-3: #6F7A75;
+    --hairline: rgba(255, 255, 255, 0.08);
+    --hairline-strong: rgba(255, 255, 255, 0.14);
+
+    --action: #ECF1EE;
+    --action-ink: #111614;
+    --action-hover: #FFFFFF;
+    --tint: rgba(255, 255, 255, 0.07);
+    --tint-hover: rgba(255, 255, 255, 0.11);
+    --focus: #8FB0D0;
+
+    --win: #52B482;
+    --loss: #E26B67;
+    --draw: #7D8883;
+
+    --sq-light: #D3CCBA;
+    --sq-dark: #75896F;
+    --coord-on-light: rgba(70, 88, 66, 0.9);
+    --coord-on-dark: rgba(240, 236, 224, 0.9);
+    --eval-white: #E4E0D4;
+    --eval-black: #0B0F0E;
+
+    --g-brilliant: #36B0BB;
+    --g-great: #6C93E2;
+    --g-best: #47AC77;
+    --g-excellent: #9BBD52;
+    --g-good: #94AEA3;
+    --g-book: #B8956C;
+    --g-inaccuracy: #E2B43A;
+    --g-mistake: #EE7D45;
+    --g-miss: #CF6EA6;
+    --g-blunder: #E0524F;
+
+    --shadow-sm: 0 1px 1px rgba(0, 0, 0, 0.3), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
+    --shadow-panel: 0 1px 1px rgba(0, 0, 0, 0.25), 0 12px 30px -10px rgba(0, 0, 0, 0.5), 0 30px 60px -24px rgba(0, 0, 0, 0.45);
+    --shadow-float: 0 2px 4px rgba(0, 0, 0, 0.3), 0 20px 44px -12px rgba(0, 0, 0, 0.6), 0 40px 80px -30px rgba(0, 0, 0, 0.5);
+    --shadow-board: 0 1px 2px rgba(0, 0, 0, 0.4), 0 24px 56px -20px rgba(0, 0, 0, 0.7);
+  }
+}

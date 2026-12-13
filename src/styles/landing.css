@@ -1,0 +1,107 @@
+/* Public pages (/ and /privacy): nav, hero, sections, footer. Ported from src/pages/mock/landing.astro. Tokens only. */
+
+.nav { position: sticky; top: 0; z-index: 20; padding-top: env(safe-area-inset-top);
+  background: var(--bar); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter);
+  border-bottom: 1px solid var(--hairline); }
+.nav-in { display: flex; align-items: center; height: 56px; max-width: 1160px; margin-inline: auto;
+  padding-inline: max(20px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right)); }
+.src { font-size: var(--fs-13); }
+
+main { max-width: 1160px; margin-inline: auto; padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right)); }
+
+/* ---------- Phone first ---------- */
+.hero { display: flex; flex-direction: column; gap: 40px; padding: 36px 0 24px; }
+.hero h1 { font-size: 2.6rem; line-height: 1.04; letter-spacing: var(--track-display); font-weight: 750; max-width: 13ch; text-wrap: balance; }
+.lede { margin-top: 16px; font-size: var(--fs-17); line-height: 1.45; color: var(--ink-2); max-width: 34ch; }
+.hero-form { margin-top: 28px; flex-direction: column; align-items: stretch; padding: 6px; }
+/* flex: none, or the column layout squashes the input to its text height (the mock's cut-off box) */
+.hero-form input { flex: none; height: 50px; padding-left: 12px; }
+.hero-form .btn { min-height: 50px; }
+.hint { margin-top: 12px; font-size: var(--fs-13); color: var(--ink-3); padding-left: 4px; }
+.hint.err { color: var(--loss); font-weight: 600; }
+
+.hero-visual { margin: 0; position: relative; padding-bottom: 104px; }
+.hero-visual .hero-board { border-radius: 12px; }
+.float { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: 0; padding: 16px 18px; border-radius: var(--r-lg);
+  background: var(--panel); box-shadow: inset 0 1px 0 var(--panel-highlight), var(--shadow-float); }
+.float-head { display: flex; align-items: center; gap: 12px; }
+.float-san { font-family: var(--font-display); font-size: var(--fs-20); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.float-grade { font-size: var(--fs-13); font-weight: 600; color: var(--ink-2); }
+.float p { margin-top: 10px; font-size: var(--fs-15); line-height: 1.45; }
+
+.sec-title { font-size: var(--fs-24); letter-spacing: -0.025em; margin-bottom: 16px; text-wrap: balance; }
+.features { display: grid; gap: 12px; padding-top: 56px; }
+.feat { padding: 22px; }
+.feat h3 { font-size: var(--fs-20); letter-spacing: -0.02em; line-height: 1.25; }
+.feat p { margin-top: 8px; color: var(--ink-2); font-size: var(--fs-15); line-height: 1.5; max-width: 52ch; }
+.scale { list-style: none; margin: 20px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; font-size: var(--fs-15); }
+.quote { display: flex; gap: 10px; align-items: flex-start; margin-top: 18px !important; padding: 12px 14px; border-radius: var(--r-md);
+  background: var(--panel-sunk); color: var(--ink) !important; font-weight: 600; }
+.quote svg, .pair svg { width: 18px; height: 18px; flex: none; color: var(--ink-3); }
+.quote svg { margin-top: 2px; }
+.pair { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 18px !important; color: var(--ink) !important; font-weight: 600; }
+.pair span { display: inline-flex; align-items: center; gap: 8px; }
+
+.how { padding-top: 72px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 24px; }
+.steps li { display: grid; grid-template-columns: 36px 1fr; column-gap: 14px; }
+.step-n { grid-row: span 2; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center;
+  font-weight: 700; font-size: var(--fs-15); background: var(--panel-strong); box-shadow: inset 0 0 0 1px var(--hairline-strong), var(--shadow-sm); }
+.steps h3 { font-size: var(--fs-17); letter-spacing: -0.015em; padding-top: 5px; }
+.steps p { margin-top: 4px; color: var(--ink-2); max-width: 40ch; }
+
+.faq { padding-top: 72px; padding-bottom: 72px; }
+.faq-list { padding: 4px 20px; }
+
+/* ---------- Privacy (plain text page) ---------- */
+.prose { max-width: 680px; padding: 48px 0 80px; }
+.prose h1 { font-size: var(--fs-32); letter-spacing: var(--track-display); line-height: 1.1; }
+.prose h2 { font-size: var(--fs-20); letter-spacing: -0.02em; margin-top: 36px; }
+.prose p, .prose li { color: var(--ink-2); font-size: var(--fs-17); line-height: 1.55; max-width: 62ch; }
+.prose p { margin-top: 12px; }
+.prose ul { margin: 12px 0 0; padding-left: 1.2em; }
+.prose li + li { margin-top: 6px; }
+.prose strong { color: var(--ink); }
+
+.foot { border-top: 1px solid var(--hairline); padding: 24px max(20px, env(safe-area-inset-left)) calc(env(safe-area-inset-bottom) + 28px); font-size: var(--fs-13); color: var(--ink-2); }
+.foot-in { max-width: 1160px; margin-inline: auto; display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; }
+.credit { max-width: 1160px; margin: 10px auto 0; color: var(--ink-3); font-size: var(--fs-12); }
+
+/* ---------- Desktop ---------- */
+@media (min-width: 900px) {
+  .nav-in { padding-inline: 32px 20px; }
+  main { padding-inline: 32px; }
+  /* min 360px keeps the copy column readable before the board takes its 520px */
+  .hero { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 520px); align-items: center; gap: 72px; padding: 88px 0 56px; min-height: calc(100dvh - 56px - 40px); }
+  .hero h1 { font-size: clamp(2.75rem, 4.6vw, var(--fs-60)); line-height: 1.02; max-width: 13.5ch; }
+  .lede { font-size: var(--fs-20); margin-top: 22px; }
+  /* Row when it fits; when the column is narrow the button wraps under the input instead of squeezing it */
+  .hero-form { flex-direction: row; flex-wrap: wrap; align-items: center; max-width: 500px; margin-top: 36px; }
+  .hero-form input { flex: 999 1 14em; height: 52px; } /* 14em: the whole placeholder fits before the row forms */
+  .hero-form .btn { flex: 1 0 auto; min-height: 52px; padding: 0 22px; }
+  .hero-visual { padding: 0; }
+  /* hang past the board by up to 56px, but never past the viewport edge */
+  .float { left: auto; right: calc(-1 * min(56px, max(8px, (100vw - 1160px) / 2))); bottom: -44px; width: 300px; }
+
+  .features { grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 96px; }
+  .features .sec-title { grid-column: 1 / -1; }
+  .feat { padding: 28px; }
+  .feat-grades { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1.25fr; gap: 48px; align-items: center; padding: 32px; }
+  .feat-grades h3 { font-size: var(--fs-24); }
+  .scale { margin: 0; grid-template-columns: repeat(5, 1fr); gap: 18px 12px; }
+  .scale li .badge { flex-direction: column; gap: 8px; font-size: var(--fs-13); }
+  .scale li .badge svg { width: 30px; height: 30px; }
+
+  .how { padding-top: 112px; }
+  .steps { grid-template-columns: repeat(3, 1fr); gap: 32px; position: relative; }
+  .steps::before { content: ""; position: absolute; left: 16px; right: 16px; top: 16px; height: 1px; background: var(--hairline-strong); }
+  .steps li { grid-template-columns: 1fr; position: relative; }
+  .step-n { grid-row: auto; margin-bottom: 16px; }
+  .steps h3 { font-size: var(--fs-20); padding-top: 0; }
+
+  .faq { display: grid; grid-template-columns: 1fr minmax(0, 720px); gap: 48px; padding: 112px 0 112px; align-items: start; }
+  .faq-list { padding: 6px 28px; }
+  .prose { padding: 88px 0 112px; }
+  .prose h1 { font-size: var(--fs-44); }
+  .foot { padding-inline: 32px; }
+}

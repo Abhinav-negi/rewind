@@ -1,0 +1,16 @@
+{
+  "name": "hindsight",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@lichess-org/chessground": "^10.5.0",
+    "astro": "^7.5.1",
+    "chess.js": "^1.4.0"
+  }
+}

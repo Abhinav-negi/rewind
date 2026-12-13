@@ -1,0 +1,58 @@
+// Chessground wrapper: one board per view, redrawn with a position, last move, best-move arrow and grade badge.
+import { Chessground } from "@lichess-org/chessground";
+import type { Api } from "@lichess-org/chessground/api";
+import type { DrawShape } from "@lichess-org/chessground/draw";
+import type { Key } from "@lichess-org/chessground/types";
+import { boardBadge } from "../lib/grades.ts";
+import type { Color, Grade } from "../lib/types.ts";
+
+export interface Shown { fen: string; last?: string; grade?: Grade; arrow?: string }
+export interface Board {
+  cg: Api; el: HTMLElement;
+  show(s: Shown): void;
+  shapes(s: DrawShape[]): void;
+  /** Chessground only binds input when created interactive, so switching rebuilds it. View-only lets phones scroll over the board. */
+  playable(on: boolean): void;
+  destroy(): void;
+}
+
+export const pair = (uci?: string) => (uci ? ([uci.slice(0, 2), uci.slice(2, 4)] as Key[]) : undefined);
+
+export function makeBoard(el: HTMLElement, orientation: Color, coords = true): Board {
+  // SVG attributes can't read var(), so the arrow colour is resolved once here.
+  const arrow = getComputedStyle(el).getPropertyValue("--arrow").trim() || "#1F6E50";
+  let interactive = false;
+  const make = (fen?: string) => Chessground(el, {
+    fen, orientation, viewOnly: !interactive, coordinates: coords,
+    animation: { enabled: true, duration: 160 },
+    premovable: { enabled: false },
+    drawable: {
+      enabled: false,
+      brushes: { best: { key: "hb", color: arrow, opacity: 1, lineWidth: 11 }, hint: { key: "hh", color: arrow, opacity: 0.55, lineWidth: 8 } } as any,
+    },
+  });
+  const b: Board = {
+    cg: make(), el,
+    shapes: (s) => b.cg.setAutoShapes(s),
+    playable(on) {
+      if (on === interactive) return;
+      orientation = b.cg.state.orientation;
+      const fen = b.cg.getFen();
+      b.cg.destroy();
+      interactive = on;
+      b.cg = make(fen);
+    },
+    show({ fen, last, grade, arrow: a }) {
+      b.playable(false);
+      const lm = pair(last), ar = pair(a);
+      el.style.setProperty("--lm", grade ? `var(--g-${grade})` : "");
+      b.cg.set({ fen, lastMove: lm, check: false });
+      const s: DrawShape[] = [];
+      if (ar) s.push({ orig: ar[0], dest: ar[1], brush: "best" });
+      if (lm && grade) s.push({ orig: lm[1], customSvg: { html: boardBadge(grade) } });
+      b.shapes(s);
+    },
+    destroy: () => b.cg.destroy(),
+  };
+  return b;
+}

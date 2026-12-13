@@ -1,0 +1,9 @@
+---
+import { GRADES, badgeSvg, type Grade } from "../lib/grades";
+interface Props { grade: Grade; size?: "sm" | "md" | "lg"; label?: boolean }
+const { grade, size = "md", label = false } = Astro.props;
+---
+<span class={`badge badge-${size}`} title={GRADES[grade].label}>
+  <Fragment set:html={badgeSvg(grade)} />
+  {label ? <span class="badge-label">{GRADES[grade].label}</span> : <span class="sr">{GRADES[grade].label}</span>}
+</span>

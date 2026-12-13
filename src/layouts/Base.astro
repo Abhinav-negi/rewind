@@ -1,0 +1,59 @@
+---
+// Every real page: SEO head, PWA links, theme. No visible chrome, so /app can draw its own.
+import "../styles/tokens.css";
+import "../styles/app.css";
+
+interface Props { title: string; description: string; path: string; noindex?: boolean; jsonld?: object | object[]; image?: string }
+const { title, description, path, noindex, jsonld, image = "/og.png" } = Astro.props;
+
+// Fail the build instead of shipping weak metadata.
+if (title.length > 60) throw new Error(`Title over 60 chars (${title.length}): ${title}`);
+if (description.length < 140 || description.length > 160) throw new Error(`Description not 140-160 chars (${description.length}) on ${path}`);
+
+const abs = (p: string) => new URL(p, Astro.site).href;
+const canonical = abs(path);
+const ld = jsonld ? [jsonld].flat() : [];
+const ldJson = (o: object) => JSON.stringify(o).replace(/</g, "\\u003c");
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content="#F4F6F3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#171D1B" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- "default", not "black-translucent": that one draws white status-bar text over the light ground -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Ply" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ply" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={abs(image)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Ply: free chess game review for your chess.com games." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={abs(image)} />
+    {ld.map((o) => <script type="application/ld+json" set:html={ldJson(o)} />)}
+    {/* only the app installs the offline worker: it precaches the 1.8 MB engine, which landing-page readers shouldn't pay for */}
+    {import.meta.env.PROD && path === "/app" && (
+      <script is:inline>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));</script>
+    )}
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

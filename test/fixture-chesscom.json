@@ -1,0 +1,18 @@
+{
+  "_note": "One real chess.com API game object (Hikaru, public), opponent username anonymised. chess.com's own accuracies: white 83.83, black 76.83.",
+  "url": "https://www.chess.com/game/live/187347521148",
+  "pgn": "[Event \"Live Chess\"]\n[Site \"Chess.com\"]\n[Date \"2026.11.16\"]\n[Round \"-\"]\n[White \"Hikaru\"]\n[Black \"opponent1\"]\n[Result \"1-0\"]\n[CurrentPosition \"4q1k1/5ppp/5P2/3P4/1p6/1Q1P3P/p4PP1/2R3K1 b - - 0 32\"]\n[Timezone \"UTC\"]\n[ECO \"A28\"]\n[ECOUrl \"https://www.chess.com/openings/English-Opening-Four-Knights-Nimzowitsch-Variation-4...Bb4-5.d3-d6-6.a3\"]\n[UTCDate \"2026.11.16\"]\n[UTCTime \"17:26:04\"]\n[WhiteElo \"3450\"]\n[BlackElo \"3269\"]\n[TimeControl \"300+1\"]\n[Termination \"Hikaru won by resignation\"]\n[StartTime \"17:26:04\"]\n[EndDate \"2026.11.16\"]\n[EndTime \"17:36:53\"]\n[Link \"https://www.chess.com/game/live/ccf39549-e1e2-11f1-bcaa-9ce65f01000f\"]\n\n1. c4 {[%clk 0:05:00.6]} 1... e5 {[%clk 0:04:59.8]} 2. Nc3 {[%clk 0:05:00.5]} 2... Nf6 {[%clk 0:04:59.4]} 3. Nf3 {[%clk 0:05:00.9]} 3... Nc6 {[%clk 0:04:59.7]} 4. e4 {[%clk 0:05:01.5]} 4... Bb4 {[%clk 0:04:56.4]} 5. d3 {[%clk 0:05:01]} 5... d6 {[%clk 0:04:56.1]} 6. a3 {[%clk 0:05:01.2]} 6... Bc5 {[%clk 0:04:52.8]} 7. b4 {[%clk 0:05:01.6]} 7... Bb6 {[%clk 0:04:53.1]} 8. h3 {[%clk 0:05:01.9]} 8... Nd4 {[%clk 0:04:51.5]} 9. Be3 {[%clk 0:04:57.4]} 9... O-O {[%clk 0:04:28.6]} 10. Bxd4 {[%clk 0:04:40.7]} 10... exd4 {[%clk 0:04:28.2]} 11. Na4 {[%clk 0:04:40.7]} 11... c5 {[%clk 0:04:11.4]} 12. Be2 {[%clk 0:04:30.6]} 12... Re8 {[%clk 0:04:00.1]} 13. Nd2 {[%clk 0:04:18.8]} 13... Bd7 {[%clk 0:03:57.3]} 14. Nxb6 {[%clk 0:04:17.4]} 14... axb6 {[%clk 0:03:58.2]} 15. b5 {[%clk 0:04:16.2]} 15... d5 {[%clk 0:03:16.6]} 16. cxd5 {[%clk 0:02:54.4]} 16... Bxb5 {[%clk 0:03:16.5]} 17. a4 {[%clk 0:02:55.1]} 17... Bd7 {[%clk 0:03:07.9]} 18. O-O {[%clk 0:02:54.1]} 18... b5 {[%clk 0:02:59.5]} 19. Rc1 {[%clk 0:02:29.2]} 19... bxa4 {[%clk 0:01:27.9]} 20. Rxc5 {[%clk 0:02:28.5]} 20... b5 {[%clk 0:01:25.6]} 21. Qa1 {[%clk 0:02:09.3]} 21... Qb6 {[%clk 0:01:04]} 22. Rfc1 {[%clk 0:01:50.1]} 22... a3 {[%clk 0:00:45.8]} 23. Bd1 {[%clk 0:01:23.8]} 23... b4 {[%clk 0:00:39.9]} 24. Qxd4 {[%clk 0:01:04.6]} 24... Ba4 {[%clk 0:00:21.3]} 25. Bxa4 {[%clk 0:00:51.2]} 25... Rxa4 {[%clk 0:00:22.2]} 26. Nb3 {[%clk 0:00:51.7]} 26... a2 {[%clk 0:00:17.2]} 27. e5 {[%clk 0:00:33.8]} 27... Ra3 {[%clk 0:00:04.6]} 28. exf6 {[%clk 0:00:31.7]} 28... Rxb3 {[%clk 0:00:03.7]} 29. Rc8 {[%clk 0:00:31.9]} 29... Qb5 {[%clk 0:00:03.6]} 30. Qc4 {[%clk 0:00:21.6]} 30... Qd7 {[%clk 0:00:01.5]} 31. Rxe8+ {[%clk 0:00:20.9]} 31... Qxe8 {[%clk 0:00:02.4]} 32. Qxb3 {[%clk 0:00:21.4]} 1-0\n",
+  "time_control": "300+1",
+  "end_time": 1794850613,
+  "rated": true,
+  "accuracies": { "white": 83.83, "black": 76.83 },
+  "tcn": "(omitted)",
+  "uuid": "ccf39549-e1e2-11f1-bcaa-9ce65f01000f",
+  "initial_setup": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+  "fen": "4q1k1/5ppp/5P2/3P4/1p6/1Q1P3P/p4PP1/2R3K1 b - - 0 32",
+  "time_class": "blitz",
+  "rules": "chess",
+  "white": { "rating": 3450, "result": "win", "@id": "https://api.chess.com/pub/player/hikaru", "username": "Hikaru", "uuid": "6f4deb88-7718-11e3-8016-000000000000" },
+  "black": { "rating": 3269, "result": "resigned", "@id": "https://api.chess.com/pub/player/opponent1", "username": "opponent1", "uuid": "00000000-0000-0000-0000-000000000000" },
+  "eco": "https://www.chess.com/openings/English-Opening-Four-Knights-Nimzowitsch-Variation-4...Bb4-5.d3-d6-6.a3"
+}

@@ -1,0 +1,55 @@
+---
+import Base from "../layouts/Base.astro";
+import Brand from "../components/Brand.astro";
+import "../styles/landing.css";
+
+const repo = "https://github.com/Abhinav-negi/ply";
+---
+<Base
+  title="Privacy | Ply: free chess.com game review"
+  description="Ply keeps your chess games and reviews in your own browser. No accounts, no analytics, no cookies: the only calls go to chess.com and this site."
+  path="/privacy"
+>
+  <header class="nav">
+    <div class="nav-in">
+      <Brand href="/" />
+      <span class="spacer"></span>
+      <a class="btn btn-quiet src" href={repo}>Source code</a>
+    </div>
+  </header>
+
+  <main>
+    <article class="prose">
+      <h1>Privacy</h1>
+      <p><strong>Everything stays in your browser.</strong> Ply has no server of its own that sees your games. The analysis runs on your device.</p>
+
+      <h2>What is stored, and where</h2>
+      <ul>
+        <li>Your chess.com username, in your browser's local storage, so Ply opens on your games next time.</li>
+        <li>Your games and their reviews, in your browser's IndexedDB storage on this device.</li>
+      </ul>
+      <p>Clearing this site's data in your browser removes all of it. Nothing is copied to another device.</p>
+
+      <h2>What goes over the network</h2>
+      <ul>
+        <li>Requests to <strong>chess.com's public API</strong>, to check your username and download your public games.</li>
+        <li>Requests to <strong>this site</strong>, for the pages, the Stockfish engine and the opening names.</li>
+      </ul>
+      <p>That is all. Your games and reviews are never uploaded.</p>
+
+      <h2>What Ply doesn't have</h2>
+      <p>No accounts, no analytics or tracking, no ads and no cookies.</p>
+
+      <p>The code is open, so you can check this yourself on <a class="link" href={repo}>GitHub</a>.</p>
+    </article>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-in">
+      <p>Ply is not affiliated with Chess.com.</p>
+      <span class="spacer"></span>
+      <a class="link" href="/">Home</a>
+      <a class="link" href={repo}>Source code (GitHub)</a>
+    </div>
+  </footer>
+</Base>

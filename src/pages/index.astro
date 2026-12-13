@@ -1,0 +1,193 @@
+---
+// Public landing: crawlable text and the username form. Never loads the engine.
+import Base from "../layouts/Base.astro";
+import Brand from "../components/Brand.astro";
+import Board from "../components/Board.astro";
+import Badge from "../components/Badge.astro";
+import Icon from "../components/Icon.astro";
+import { ORDER } from "../lib/grades";
+import "../styles/landing.css";
+
+const repo = "https://github.com/Abhinav-negi/ply";
+const description = "Free chess game analysis for your chess.com games, no Diamond needed. Stockfish grades every move in your browser, and a coach finds your patterns.";
+
+// One list feeds both the visible FAQ and the FAQPage JSON-LD.
+const faq = [
+  ["Is it really free, without chess.com Diamond?", "Yes. Ply gives you a full chess.com game review without premium or Diamond: no paid tier and no limit on reviews. The engine runs on your own device, so there is no server cost to pass on to you."],
+  ["Is it the same as the chess.com Game Review?", "No. Ply is a separate, independent tool. It also uses Stockfish and grades moves in a similar way, so results are close to what you know, but not identical."],
+  ["Do I need an account?", "No. Type any public chess.com username. Ply remembers it on this device, so next time your games are already there."],
+  ["Is my data private?", "Your games come from chess.com's public archive and are analysed inside your browser. Nothing is uploaded, and your reviews are stored only on your device."],
+  ["Does it work on iPhone?", "Yes. Open it in Safari, tap Share, then Add to Home Screen. It opens full screen like an app and keeps your reviews between visits."],
+];
+
+const jsonld = [
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    name: "Ply",
+    url: Astro.site!.href,
+    description,
+    applicationCategory: "GameApplication",
+    operatingSystem: "Any",
+    browserRequirements: "Requires JavaScript and WebAssembly",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+  },
+];
+---
+<Base title="Ply: free chess.com game review and Stockfish analysis" description={description} path="/" jsonld={jsonld}>
+  <Fragment slot="head">
+    <!-- Returning visitors go straight to the app. Same test as normalizeUser() in src/lib/chesscom.ts, so junk can't bounce back and forth. -->
+    <script is:inline>try{if(/^[a-z0-9_-]{3,25}$/.test((localStorage.getItem("ply:user")||"").trim().toLowerCase()))location.replace("/app")}catch(e){}</script>
+  </Fragment>
+
+  <header class="nav">
+    <div class="nav-in">
+      <Brand href="/" />
+      <span class="spacer"></span>
+      <a class="btn btn-quiet src" href={repo}>Source code</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Free chess game review for your chess.com games</h1>
+        <p class="lede">Stockfish analyses every move right in your browser. No account, no premium, nothing to install.</p>
+        <form class="field hero-form">
+          <label class="sr" for="u">chess.com username</label>
+          <input id="u" placeholder="Your chess.com username" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="go" aria-describedby="u-msg" />
+          <button class="btn btn-primary" type="submit">Review my games</button>
+        </form>
+        <p class="hint" id="u-msg" aria-live="polite">Works with any public chess.com account.</p>
+      </div>
+
+      <figure class="hero-visual">
+        <Board
+          class="hero-board"
+          fen="rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R b KQkq - 0 5"
+          last="f3e5"
+          grade="brilliant"
+          label="Légal's trap: White plays 5.Nxe5, a brilliant move that leaves the queen hanging."
+        />
+        <figcaption class="glass float">
+          <div class="float-head">
+            <Badge grade="brilliant" size="lg" />
+            <div>
+              <div class="float-san">5. Nxe5!!</div>
+              <div class="float-grade">Brilliant</div>
+            </div>
+          </div>
+          <p>Leaves the queen to be taken. After Bxd1, Bxf7+ Ke7 and Nd5 is mate.</p>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section class="features" aria-labelledby="f-h">
+      <h2 id="f-h" class="sec-title">A full game review, without premium</h2>
+      <article class="glass feat feat-grades">
+        <div class="feat-copy">
+          <h3>Accuracy and a grade for every move</h3>
+          <p>Your accuracy for the whole game, and each move graded from Brilliant to Blunder, with the better move drawn on the board.</p>
+        </div>
+        <ul class="scale" aria-label="Move grades">
+          {ORDER.map((g) => <li><Badge grade={g} label /></li>)}
+        </ul>
+      </article>
+      <article class="glass feat">
+        <h3>A coach built from your own mistakes</h3>
+        <p>Ply looks across your games for the patterns that cost you points, then turns those positions into practice.</p>
+        <p class="quote"><Icon name="bulb" />62% of your blunders happen in the middlegame</p>
+      </article>
+      <article class="glass feat">
+        <h3>Works on iPhone, like an app</h3>
+        <p>Add it to your Home Screen and open it full screen. The analysis runs on your device, so your games never leave it.</p>
+        <p class="pair"><span><Icon name="phone" />Home Screen app</span><span><Icon name="lock" />Nothing uploaded</span></p>
+      </article>
+    </section>
+
+    <section class="how" aria-labelledby="h-h">
+      <h2 id="h-h" class="sec-title">Stockfish analysis of your chess.com games, in three steps</h2>
+      <ol class="steps">
+        <li>
+          <span class="step-n num">1</span>
+          <h3>Enter your chess.com username</h3>
+          <p>Ply loads your recent games from chess.com's public archive.</p>
+        </li>
+        <li>
+          <span class="step-n num">2</span>
+          <h3>Stockfish reviews each game</h3>
+          <p>The engine runs inside your browser and grades every move, newest game first, while you read.</p>
+        </li>
+        <li>
+          <span class="step-n num">3</span>
+          <h3>Learn from your mistakes</h3>
+          <p>Step through any game, retry the moves you got wrong, and practise the positions your coach picked out.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="faq" aria-labelledby="q-h">
+      <h2 id="q-h" class="sec-title">Questions</h2>
+      <div class="glass faq-list">
+        {faq.map(([q, a], i) => (
+          <details class="qa" open={i === 0}>
+            <summary>{q}<Icon name="plus" /></summary>
+            <p>{a}</p>
+          </details>
+        ))}
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-in">
+      <p>Ply is not affiliated with Chess.com.</p>
+      <span class="spacer"></span>
+      <a class="link" href="/privacy">Privacy</a>
+      <a class="link" href={repo}>Source code (GitHub)</a>
+    </div>
+    <p class="credit">Analysis by Stockfish. Board by Lichess chessground. Both GPL.</p>
+  </footer>
+</Base>
+
+<script>
+  import { normalizeUser, saveUser, userExists } from "../lib/chesscom";
+
+  const form = document.querySelector<HTMLFormElement>(".hero-form")!;
+  const input = form.querySelector("input")!;
+  const btn = form.querySelector("button")!;
+  const msg = document.getElementById("u-msg")!;
+  const hint = msg.textContent, label = btn.textContent;
+
+  function show(error: string | null) {
+    msg.textContent = error ?? hint;
+    msg.classList.toggle("err", !!error);
+    input.setAttribute("aria-invalid", String(!!error));
+  }
+  input.addEventListener("input", () => show(null));
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const raw = input.value.trim();
+    const user = normalizeUser(raw);
+    if (!user) return show(raw ? "That doesn't look like a chess.com username. Check the spelling." : "Type your chess.com username first.");
+    btn.disabled = true;
+    btn.textContent = "Checking…";
+    try {
+      if (!(await userExists(user))) return show(`There's no chess.com player called “${raw}”. Check the spelling.`);
+      saveUser(user);
+      location.href = "/app";
+    } catch (err) {
+      show((err as Error).message); // chesscom.ts throws friendly messages (offline, no answer)
+    } finally {
+      btn.disabled = false;
+      btn.textContent = label;
+    }
+  });
+</script>

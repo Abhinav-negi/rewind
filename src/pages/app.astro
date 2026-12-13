@@ -1,0 +1,16 @@
+---
+// The app shell. Everything inside #app renders client-side from src/scripts/app.ts.
+import Base from "../layouts/Base.astro";
+import "@lichess-org/chessground/assets/chessground.base.css";
+import "@lichess-org/chessground/assets/chessground.cburnett.css";
+
+const description = "Your chess.com games, reviewed by Stockfish right in your browser: move grades, accuracy, mistakes to retry and a coach. Saved only on this device.";
+---
+<Base title="Your games · Ply" description={description} path="/app" noindex>
+  <div id="app"></div>
+  <noscript><p class="noscript">Ply runs in your browser, so it needs JavaScript turned on.</p></noscript>
+</Base>
+
+<script>
+  import "../scripts/app.ts";
+</script>

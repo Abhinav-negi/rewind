@@ -2,26 +2,20 @@
 import { Chess } from "chess.js";
 import type { Key } from "@lichess-org/chessground/types";
 import { judge, type Target } from "./judge.ts";
-import { pair, type Board } from "./board.ts";
+import { allowMoves, pair, type Board } from "./board.ts";
 
 export type { Target };
 export type RetryState = "ready" | "checking" | "right" | "wrong";
 export interface Retry { hint(): void; answer(): void; stop(): void }
 
 export function retry(b: Board, t: Target, on: (s: RetryState) => void): Retry {
-  const color = new Chess(t.fen).turn() === "w" ? "white" : "black";
   const best = pair(t.best.pv[0]);
   let live = true, timer = 0;
 
   function arm() {
-    const c = new Chess(t.fen);
-    const dests = new Map<Key, Key[]>();
-    for (const m of c.moves({ verbose: true })) dests.set(m.from as Key, [...(dests.get(m.from as Key) ?? []), m.to as Key]);
     b.el.style.setProperty("--lm", "");
-    b.cg.set({
-      fen: t.fen, turnColor: color, lastMove: undefined, check: c.inCheck() ? color : false, viewOnly: false,
-      movable: { free: false, color, dests, showDests: true, events: { after: attempt } },
-    });
+    b.cg.set({ fen: t.fen, lastMove: undefined });
+    allowMoves(b, t.fen, attempt);
     b.shapes([]);
     on("ready");
   }

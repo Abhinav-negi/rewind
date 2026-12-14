@@ -28,6 +28,9 @@ async function start(user: string) {
   void refresh();
 }
 
+// Ask the browser to keep saved games and reviews when space runs low (it may say no; nothing else changes).
+void navigator.storage?.persist?.().catch(() => {});
+
 const user = savedUser();
 if (user) void start(user);
 else location.replace("/");

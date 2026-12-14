@@ -1,12 +1,15 @@
 // One game's review: board with eval bar, eval graph, summary, current-move card, move list and controls.
+import { Chess } from "chess.js";
+import type { Key } from "@lichess-org/chessground/types";
 import { colorOf, resultFor } from "../../lib/chesscom.ts";
+import { analyse } from "../../lib/engine.ts";
 import { get } from "../../lib/store.ts";
 import { prioritize, status, subscribe } from "../../lib/queue.ts";
-import { parseGame, fmtEval } from "../../lib/review.ts";
+import { parseGame, fmtEval, winPercent, basicGrade } from "../../lib/review.ts";
 import { GRADES, ORDER } from "../../lib/grades.ts";
-import type { Analysis, Color, Game, GameReview, Grade, MoveReview } from "../../lib/types.ts";
+import type { Analysis, Color, Game, GameReview, Grade, Line, MoveReview } from "../../lib/types.ts";
 import { state, gameById, reviewOf } from "../data.ts";
-import { makeBoard, type Board } from "../board.ts";
+import { allowMoves, makeBoard, type Board } from "../board.ts";
 import { retry, type Retry, type RetryState } from "../retry.ts";
 import { esc, icon, badge, cap, tcLabel, ago, resultText, fmtClock, fmtSpent } from "../ui.ts";
 import { topbar } from "./shell.ts";
@@ -46,6 +49,9 @@ function mount(root: HTMLElement, game: Game): () => void {
   let rv: GameReview | undefined, an: Analysis | undefined;
   let ply = n ? 1 : 0;
   let board: Board | undefined, rt: Retry | undefined, checked = false;
+  // Free play: your own moves from game position `base`. Going back to the game clears it.
+  type Step = { uci: string; san: string; fen: string; eval?: Line; grade?: Grade; end?: "Checkmate" | "Draw" };
+  let ex: { base: number; baseEval?: Line; line: Step[] } | undefined, exToken = 0;
 
   const tcl = tcLabel(game.timeControl);
   const sub = `${resultText(game, me, resultFor(game, state.user))} · ${esc(cap(game.timeClass))}${tcl ? " " + esc(tcl) : ""} · ${ago(game.end)}`;
@@ -109,7 +115,7 @@ function mount(root: HTMLElement, game: Game): () => void {
         : `<path d="M${cx} ${cy - r * 1.3}L${cx + r * 1.2} ${cy + r * 0.9}L${cx - r * 1.2} ${cy + r * 0.9}Z"/>`;
       return `<g class="eg-dot" style="fill:var(--g-${m.grade})"><title>${moveNo(m.ply)} ${esc(m.san)}: ${GRADES[m.grade].label}</title>${d}</g>`;
     }).join("");
-    graph.innerHTML = `<svg class="evalgraph" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Evaluation graph. Tap to jump to a move.">
+    graph.innerHTML = `<svg class="evalgraph" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Evaluation graph. Slide along it to move through the game.">
       <rect class="eg-bg" width="${W}" height="${H}" rx="8"/><clipPath id="egc"><rect width="${W}" height="${H}" rx="8"/></clipPath>
       <g clip-path="url(#egc)"><path class="eg-white" d="${area}"/><line class="eg-mid" x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}"/>
       <line class="eg-cur" x1="${x(ply)}" x2="${x(ply)}" y1="0" y2="${H}"/></g>${dots}</svg>`;
@@ -129,7 +135,7 @@ function mount(root: HTMLElement, game: Game): () => void {
   }
 
   function moveCard() {
-    if (rt) return;
+    if (rt || ex) return;
     const m = mv(ply), p = parsed[ply - 1];
     const line = an?.evals[ply];
     const evalTxt = rv ? (line === null ? "#" : fmtEval(line?.lines[0] ?? null, "white")) : "";
@@ -173,13 +179,107 @@ function mount(root: HTMLElement, game: Game): () => void {
   }
   function stopRetry() { rt?.stop(); rt = undefined; }
 
+  // ---------- free play ----------
+  function played(orig: Key, dest: Key, promotion = "q") { // shortcut: your promotions are always a queen; no picker yet
+    const c = new Chess(ex?.line.at(-1)?.fen ?? fens[ply]);
+    let m;
+    try { m = c.move({ from: orig, to: dest, promotion }); } catch { return ex ? showLine() : go(ply); }
+    if (!ex && m.lan === parsed[ply]?.uci) return go(ply + 1); // the game's own move: stay on the main line
+    if (!ex) {
+      ex = { base: ply, line: [] };
+      if (desktop()) side.scrollTop = side.scrollHeight; // pins the sticky move card fully in view on short screens
+    }
+    ex.line.push({ uci: m.lan, san: m.san, fen: c.fen(), end: c.isCheckmate() ? "Checkmate" : c.isGameOver() ? "Draw" : undefined });
+    showLine();
+  }
+
+  const lineBefore = (i: number): Line | undefined => (i ? ex!.line[i - 1].eval : an?.evals[ex!.base]?.lines[0] ?? ex!.baseEval);
+  const search = async (fen: string) => (await analyse(fen, 14, 1)).lines[0];
+
+  /** Grade step i like a game move: win % lost by the mover, against the position before it. */
+  function gradeStep(i: number) {
+    const s = ex!.line[i], before = lineBefore(i);
+    const mine = (w: number) => (s.fen.split(" ")[1] === "b" ? w : 100 - w); // the mover's view of a White win %
+    const after = s.end === "Checkmate" ? 100 : s.end ? 50 : s.eval && mine(winPercent(s.eval));
+    if (!before || after === undefined) return;
+    s.grade = s.end === "Checkmate" || s.uci === before.pv[0] ? "best" : basicGrade(Math.max(0, mine(winPercent(before)) - after) / 100);
+  }
+
+  async function think(s: Step) {
+    const token = ++exToken;
+    await new Promise((r) => setTimeout(r, 250)); // moves played fast: only search where you stop
+    if (token !== exToken || !ex) return;
+    const x = ex, i = x.line.indexOf(s);
+    if (i < 0) return;
+    try {
+      if (i === 0 && !lineBefore(0)) x.baseEval = await search(fens[x.base]);
+      const prev = x.line[i - 1];
+      if (prev && !prev.eval && !prev.end) prev.eval = await search(prev.fen);
+      if (!s.eval && !s.end) s.eval = await search(s.fen);
+    } catch (e) { console.error(e); return; }
+    if (!alive || ex !== x || x.line.indexOf(s) < 0) return;
+    gradeStep(x.line.indexOf(s));
+    if (token === exToken && x.line.at(-1) === s) showLine(false);
+  }
+
+  function showLine(ask = true) {
+    const s = ex?.line.at(-1);
+    if (!ex || !s) return go(ex?.base ?? ply);
+    const best = s.end ? undefined : s.eval?.pv[0];
+    board!.show({ fen: s.fen, last: s.uci, grade: s.grade, arrow: best, playable: true });
+    allowMoves(board!, s.fen, (o, d) => played(o, d));
+    root.querySelector("main")!.style.setProperty("--lm", s.grade ? `var(--g-${s.grade})` : "");
+    const whiteMoved = s.fen.split(" ")[1] === "b";
+    const w = s.end === "Checkmate" ? (whiteMoved ? 100 : 0) : s.end ? 50 : s.eval && winPercent(s.eval);
+    if (w !== undefined) for (const b of root.querySelectorAll<HTMLElement>(".evalbar")) b.style.setProperty("--w", `${w.toFixed(1)}%`);
+    const evalTxt = s.end === "Checkmate" ? "#" : s.end ? "½" : s.eval ? fmtEval(s.eval, "white") : "…";
+    $(".evalnum").textContent = evalTxt;
+    for (const el of list.querySelectorAll(".m.cur")) el.classList.remove("cur");
+    boardEl.setAttribute("aria-label", `Your line, after ${s.san}${s.grade ? `, ${GRADES[s.grade].label.toLowerCase()}` : ""}.${best ? " Arrow shows the engine's best reply." : ""}`);
+    lineCard(s, evalTxt, best);
+    if (ask && (!s.grade || (!s.eval && !s.end))) void think(s);
+  }
+
+  /** Moves as text from ply p+1 on, numbered like a scoresheet. */
+  function movesText(fen: string, ucis: string[], p: number): string {
+    const c = new Chess(fen), out: string[] = [];
+    for (const [i, u] of ucis.entries()) {
+      try { out.push(`${(p + i + 1) % 2 || !i ? moveNo(p + i + 1) + " " : ""}${esc(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }).san)}`); }
+      catch { break; }
+    }
+    return out.join(" ");
+  }
+
+  function lineCard(s: Step, evalTxt: string, best?: string) {
+    const x = ex!, from = x.base ? `${moveNo(x.base)} ${esc(parsed[x.base - 1].san)}` : "the start";
+    const yours = movesText(fens[x.base], x.line.map((m) => m.uci), x.base);
+    const engine = best ? movesText(s.fen, s.eval!.pv.slice(0, 6), x.base + x.line.length) : "";
+    card.innerHTML = `<div class="mc-head">
+        ${s.grade ? badge(s.grade, "lg") : ""}
+        <div><div class="mc-san">Your line</div><div class="mc-grade">${s.end ?? (s.grade ? `${esc(s.san)} · ${GRADES[s.grade].label}` : "Thinking…")}</div></div>
+        <span class="spacer"></span><span class="num mc-eval">${evalTxt}</span>
+      </div>
+      <p class="mc-note">After ${from}: <b>${yours}</b></p>
+      ${engine ? `<p class="mc-note faint">Engine continues ${engine}</p>` : ""}
+      <div class="mc-foot"><div class="mc-meta"><span>${engine ? "▶ plays the engine's move · ◀ takes back" : "◀ takes back"}</span></div>
+        <button class="btn btn-tinted" type="button" data-exit>Back to game</button></div>`;
+  }
+
+  function lineStep(d: number) {
+    const s = ex!.line.at(-1)!, u = s.end ? undefined : s.eval?.pv[0];
+    if (d < 0) { ex!.line.pop(); exToken++; return showLine(); }
+    if (u) played(u.slice(0, 2) as Key, u.slice(2, 4) as Key, u[4]);
+  }
+
   // ---------- navigation ----------
   function go(p: number, scroll = true) {
     stopRetry();
+    ex = undefined; exToken++;
     ply = Math.max(0, Math.min(n, p));
     const m = mv(ply), pm = parsed[ply - 1];
     const arrow = m?.best && m.grade !== "book" ? m.best.uci : undefined;
-    board!.show({ fen: fens[ply], last: pm?.uci, grade: m?.grade, arrow });
+    board!.show({ fen: fens[ply], last: pm?.uci, grade: m?.grade, arrow, playable: true });
+    allowMoves(board!, fens[ply], (o, d) => played(o, d));
     boardEl.setAttribute("aria-label", pm ? `Position after ${moveNo(ply)} ${pm.san}${m ? `, ${GRADES[m.grade].label.toLowerCase()}` : ""}.${m?.best ? ` Arrow shows the best move, ${m.best.san}.` : ""}` : "Starting position.");
     root.querySelector("main")!.style.setProperty("--lm", m ? `var(--g-${m.grade})` : "");
     const w = rv ? `${rv.whiteWin[ply].toFixed(1)}%` : "50%";
@@ -216,14 +316,14 @@ function mount(root: HTMLElement, game: Game): () => void {
     const nb = $<HTMLButtonElement>("[data-next]"), ms = mistakes();
     nb.disabled = !ms.length;
     nb.textContent = ms.length ? "Next mistake" : "No mistakes";
-    go(ply, false);
+    if (ex) showLine(); else go(ply, false); // analysis finishing mustn't wipe a line you're exploring
   }
 
   // ---------- events ----------
   $("main").addEventListener("click", (e) => { // not on root: it outlives this view
     const t = e.target as HTMLElement;
     const step = t.closest<HTMLElement>("[data-step]");
-    if (step) return go(ply + Number(step.dataset.step));
+    if (step) return ex ? lineStep(Number(step.dataset.step)) : go(ply + Number(step.dataset.step));
     if (t.closest("[data-next]")) return nextMistake();
     const m = t.closest<HTMLElement>(".m[data-ply]");
     if (m) return go(Number(m.dataset.ply));
@@ -231,16 +331,27 @@ function mount(root: HTMLElement, game: Game): () => void {
     if (t.closest("[data-exit]")) return go(ply);
     if (t.closest("[data-answer]")) return rt?.answer();
   });
-  graph.addEventListener("click", (e) => {
+  // Scrub: a mouse hovering, or a finger sliding, along the graph moves through the game.
+  const scrub = (e: PointerEvent) => {
     const svg = graph.querySelector("svg");
     if (!svg || !n) return;
     const r = svg.getBoundingClientRect();
-    go(Math.round(((e.clientX - r.left) / r.width) * n));
+    const p = Math.max(0, Math.min(n, Math.round(((e.clientX - r.left) / r.width) * n)));
+    if (p !== ply) go(p);
+  };
+  graph.addEventListener("pointerdown", (e) => {
+    if (!graph.querySelector("svg")) return; // keep the "Try again" button clickable while there's no graph
+    graph.setPointerCapture(e.pointerId); // finger keeps scrubbing even if it drifts off the graph
+    scrub(e);
+  });
+  graph.addEventListener("pointermove", (e) => {
+    // Hover scrubs only on the game itself, so crossing the graph doesn't end a Retry or your own line.
+    if (graph.hasPointerCapture(e.pointerId) || (e.pointerType === "mouse" && !ex && !rt)) scrub(e);
   });
   const onKey = (e: KeyboardEvent) => {
     if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest?.("input, textarea")) return;
-    if (e.key === "ArrowLeft") { e.preventDefault(); go(ply - 1); }
-    if (e.key === "ArrowRight") { e.preventDefault(); go(ply + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); if (ex) lineStep(-1); else go(ply - 1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); if (ex) lineStep(1); else go(ply + 1); }
   };
   document.addEventListener("keydown", onKey);
 
@@ -290,5 +401,5 @@ function mount(root: HTMLElement, game: Game): () => void {
     start();
   })();
 
-  return () => { alive = false; stopRetry(); unsub(); clearInterval(watchdog); document.removeEventListener("keydown", onKey); board?.destroy(); };
+  return () => { alive = false; exToken++; stopRetry(); unsub(); clearInterval(watchdog); document.removeEventListener("keydown", onKey); board?.destroy(); };
 }

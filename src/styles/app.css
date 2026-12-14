@@ -2,6 +2,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: var(--ground); }
+/* Quick repeated taps (e.g. on Next) must not double-tap-zoom; pinch zoom still works. Set on controls too, since nested scroll areas break the inheritance from html. */
+html, button, a, [role="button"] { touch-action: manipulation; }
 body {
   margin: 0;
   min-height: 100dvh;
@@ -439,7 +441,9 @@ a.insight:active { transform: scale(0.99); }
 .review .graph { order: 3; padding: 10px; }
 .review .summary { order: 4; }
 .review .movelist { order: 5; }
-.review .graph svg { cursor: pointer; }
+.review .graph svg { cursor: ew-resize; -webkit-user-select: none; user-select: none; }
+/* Sideways slide scrubs through the game; an up-down swipe still scrolls the page. */
+.review .graph { touch-action: pan-y; }
 .evalgraph { height: 76px; }
 .evalgraph .eg-dot { stroke-width: 1.5; }
 

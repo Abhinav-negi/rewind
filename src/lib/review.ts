@@ -137,6 +137,10 @@ const fmtClock = (s: number) => {
 };
 const fmtSpent = (s: number) => (s < 1 ? "under 1s" : s < 60 ? `${Math.round(s)}s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`);
 
+/** chess.com's expected-points table for a move that isn't the engine's best (0.10 = 10 win-% points lost). */
+export const basicGrade = (epLoss: number): Grade =>
+  epLoss <= 0.02 ? "excellent" : epLoss <= 0.05 ? "good" : epLoss <= 0.1 ? "inaccuracy" : epLoss <= 0.2 ? "mistake" : "blunder";
+
 /** Grade every move of a game. `analysis.evals` must have one entry per position. */
 export function reviewGame(game: Game, analysis: Analysis, book?: Book): GameReview {
   const { fens, moves } = parseGame(game.pgn);
@@ -169,7 +173,7 @@ export function reviewGame(game: Game, analysis: Analysis, book?: Book): GameRev
     let grade: Grade;
     if (inBook) grade = "book";
     else if (m.uci === top.pv[0]) grade = "best";
-    else grade = epLoss <= 0.02 ? "excellent" : epLoss <= 0.05 ? "good" : epLoss <= 0.1 ? "inaccuracy" : epLoss <= 0.2 ? "mistake" : "blunder";
+    else grade = basicGrade(epLoss);
 
     // Sacrifice: material stays ≥2 down after the opponent's best reply AND after our next move (rules out trades/recaptures).
     if ((grade === "best" || grade === "excellent") && winBefore < 90 && winAfter >= 50 && after && after.lines[0].pv.length >= 2) {

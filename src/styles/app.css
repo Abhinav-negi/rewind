@@ -497,7 +497,7 @@ a.insight:active { transform: scale(0.99); }
 
 /* Desktop: board left, one glass panel right. The panel scrolls as one, under a sticky move card and controls. */
 @media (min-width: 900px) {
-  #app[data-view="review"], #app[data-view="practice"] {
+  #app[data-view="review"], #app[data-view="practice"], #app[data-view="play"] {
     --side: 420px;
     --board: min(calc(100dvh - 56px - 56px), calc(100vw - var(--side) - 120px), 820px);
     --maxw: calc(var(--board) + var(--side) + 52px + 40px);
@@ -659,3 +659,21 @@ a.insight:active { transform: scale(0.99); }
   .ins .set-big { font-size: var(--fs-32); letter-spacing: var(--track-display); }
   .ins .puzzle { padding: 20px; }
 }
+
+/* ---------- Practice board: play the bot (reuses the Review layout) ---------- */
+.tb-play { min-height: 36px; padding: 0 14px 0 11px; border-radius: 999px; font-size: var(--fs-14, 14px); margin-right: 8px; }
+.tb-play svg { width: 16px; height: 16px; }
+@media (max-width: 520px) { .tb-play .tb-long { display: none; } }
+.play .status { order: 2; }
+.play .setup { order: 4; display: grid; gap: 14px; }
+.lvl { display: grid; gap: 10px; }
+.lvl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-weight: 600; }
+.lvl-name { color: var(--ink-2); font-weight: 500; font-size: var(--fs-14, 14px); text-align: right; }
+.lvl input { width: 100%; accent-color: var(--ink); }
+.setup-row { display: flex; gap: 10px; align-items: center; }
+.setup-row .seg { flex: 1; }
+.setup .faint { margin: 0; font-size: var(--fs-12); }
+.play .moves .m { cursor: default; }
+.play .moves .m:hover { background: none; }
+.play .suggest[aria-pressed="true"] { background: var(--tint); color: var(--ink); }
+@media (min-width: 900px) { .play .setup { order: 1; } .play .status { order: 3; } }

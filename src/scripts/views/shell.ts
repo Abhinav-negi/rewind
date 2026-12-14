@@ -8,14 +8,15 @@ const BRAND = `<a class="brand" href="#/" aria-label="Rewind, your games">
   <span class="brand-word">Rewind</span></a>`;
 
 /** `title` and `sub` must already be escaped. */
-export function topbar(o: { back?: string; backLabel?: string; title?: string; sub?: string; chip?: boolean } = {}): string {
+export function topbar(o: { back?: string; backLabel?: string; title?: string; sub?: string; chip?: boolean; play?: boolean } = {}): string {
   const u = esc(state.user);
   const lead = o.back
     ? `<a class="icon-btn back" href="${o.back}" aria-label="${o.backLabel ?? "Back"}">${icon("back")}</a>`
     : BRAND;
   const title = o.title ? `<div class="tb-title"><span class="topbar-title">${o.title}</span>${o.sub ? `<span class="sub">${o.sub}</span>` : ""}</div>` : "";
   const chip = o.chip === false ? "" : `<button class="chip" data-switch aria-label="Signed in as ${u}. Switch user"><span class="avatar">${esc(state.user.charAt(0).toUpperCase())}</span><span class="chip-name">${u}</span>${icon("down")}</button>`;
-  return `<header class="topbar"><div class="topbar-in">${lead}${title}<span class="spacer"></span>${chip}</div></header>`;
+  const play = o.play ? `<a class="btn btn-tinted tb-play" href="#/play">${icon("board")}<span>Play<span class="tb-long"> the bot</span></span></a>` : "";
+  return `<header class="topbar"><div class="topbar-in">${lead}${title}<span class="spacer"></span>${play}${chip}</div></header>`;
 }
 
 /** Wire the username chip: confirm, forget the user, back to the landing page. */

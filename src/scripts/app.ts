@@ -1,10 +1,11 @@
-// Rewind app entry: hash router (#/, #/g/<uuid>, #/insights, #/practice?ids=…) and start-up sync.
+// Rewind app entry: hash router (#/, #/g/<uuid>, #/insights, #/practice?ids=…, #/play) and start-up sync.
 import { savedUser } from "../lib/chesscom.ts";
 import { state, loadGames, refresh } from "./data.ts";
 import { home } from "./views/home.ts";
 import { review } from "./views/review.ts";
 import { insights } from "./views/insights.ts";
 import { practice } from "./views/practice.ts";
+import { play } from "./views/play.ts";
 
 const root = document.getElementById("app")!;
 let cleanup: (() => void) | undefined;
@@ -16,6 +17,7 @@ function route() {
   const game = /^\/g\/([0-9a-f-]{8,64})$/i.exec(path); // the hash is user-editable: only uuid-shaped ids get through
   if (game) cleanup = review(root, game[1]);
   else if (path === "/insights") cleanup = insights(root);
+  else if (path === "/play") cleanup = play(root);
   else if (path === "/practice") cleanup = practice(root, new URLSearchParams(query).get("ids")?.split(",").filter(Boolean) ?? []);
   else cleanup = home(root);
 }

@@ -86,7 +86,7 @@ function emptyCard(n: number): string {
 export function home(root: HTMLElement): () => void {
   let alive = true;
   root.dataset.view = "home";
-  root.innerHTML = `${topbar()}
+  root.innerHTML = `${topbar({ play: true })}
   <main class="home">
     <div class="ins-slot"></div>
     <div class="listhead">

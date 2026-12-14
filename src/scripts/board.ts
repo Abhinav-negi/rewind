@@ -35,9 +35,13 @@ export function makeBoard(el: HTMLElement, orientation: Color, coords = true): B
     fen, orientation, viewOnly: !interactive, coordinates: coords,
     animation: { enabled: true, duration: 160 },
     premovable: { enabled: false },
+    // Your own arrows, like on chess.com: right-drag (or Shift + left-drag) draws, right-click a square circles it, a left click clears.
     drawable: {
-      enabled: false,
-      brushes: { best: { key: "hb", color: arrow, opacity: 1, lineWidth: 11 }, hint: { key: "hh", color: arrow, opacity: 0.55, lineWidth: 8 } } as any,
+      enabled: true,
+      brushes: {
+        best: { key: "hb", color: arrow, opacity: 1, lineWidth: 11 }, hint: { key: "hh", color: arrow, opacity: 0.55, lineWidth: 8 },
+        green: { key: "ug", color: "#D9822B", opacity: 0.85, lineWidth: 10 }, // your plain right-drag arrows: amber, so they never look like the engine's
+      } as any,
     },
   });
   const b: Board = {
@@ -56,6 +60,7 @@ export function makeBoard(el: HTMLElement, orientation: Color, coords = true): B
       const lm = pair(last), ar = pair(a);
       el.style.setProperty("--lm", grade ? `var(--g-${grade})` : "");
       b.cg.set({ fen, lastMove: lm, check: false });
+      b.cg.setShapes([]); // a new position clears the arrows you drew
       const s: DrawShape[] = [];
       if (ar) s.push({ orig: ar[0], dest: ar[1], brush: "best" });
       if (lm && grade) s.push({ orig: lm[1], customSvg: { html: boardBadge(grade) } });

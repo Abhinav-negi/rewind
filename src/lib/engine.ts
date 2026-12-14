@@ -65,3 +65,19 @@ export function analyse(fen: string, depth: number, lines = 2): Promise<PosEval>
     return { depth: reached, lines: out.filter(Boolean) };
   });
 }
+
+/** How hard the bot plays: a Stockfish skill level (0-20) or a rating (1320-3190), and thinking time per move. */
+export interface Strength { skill?: number; elo?: number; ms: number }
+
+/** The bot's move. Weakens the engine for this one search, then restores full strength: the same engine grades your games. */
+export function botMove(fen: string, s: Strength): Promise<string> {
+  return serial(async () => {
+    await boot();
+    const weaken = s.elo ? ["setoption name UCI_LimitStrength value true", `setoption name UCI_Elo value ${s.elo}`] : [`setoption name Skill Level value ${s.skill ?? 20}`];
+    await talk([...weaken, "isready"], (l) => l === "readyok");
+    let move = "";
+    await talk([`position fen ${fen}`, `go movetime ${s.ms}`], (l) => l.startsWith("bestmove"), (l) => { if (l.startsWith("bestmove")) move = l.split(" ")[1]; });
+    await talk(["setoption name UCI_LimitStrength value false", "setoption name Skill Level value 20", "isready"], (l) => l === "readyok");
+    return move;
+  });
+}

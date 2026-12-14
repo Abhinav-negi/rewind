@@ -18,6 +18,7 @@ const P = {
   back: `<path d="M15 5.5 8.5 12l6.5 6.5"/>`,
   retry: `<path d="M5 12a7 7 0 1 0 2.1-5"/><path d="M5 4.5V8h3.5"/>`,
   bulb: `<path d="M9.5 17.5h5M10 20.5h4M12 3.5a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V17h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3.5Z"/>`,
+  board: `<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 4v16M4 12h16"/>`,
   eye: `<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/>`,
 };
 export type IconName = keyof typeof P;

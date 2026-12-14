@@ -7,7 +7,7 @@ const repo = "https://github.com/Abhinav-negi/rewind";
 ---
 <Base
   title="Privacy | Rewind: free chess.com game review"
-  description="Rewind keeps your chess games and reviews in your own browser. No accounts, no analytics, no cookies: the only calls go to chess.com and this site."
+  description="Rewind keeps your chess games and reviews in your own browser. No accounts or cookies, only anonymous visit counts; calls go to chess.com and this site."
   path="/privacy"
 >
   <header class="nav">
@@ -33,12 +33,12 @@ const repo = "https://github.com/Abhinav-negi/rewind";
       <h2>What goes over the network</h2>
       <ul>
         <li>Requests to <strong>chess.com's public API</strong>, to check your username and download your public games.</li>
-        <li>Requests to <strong>this site</strong>, for the pages, the Stockfish engine and the opening names.</li>
+        <li>Requests to <strong>this site</strong>, for the pages, the Stockfish engine, the opening names and an anonymous visit count.</li>
       </ul>
       <p>That is all. Your games and reviews are never uploaded.</p>
 
-      <h2>What Rewind doesn't have</h2>
-      <p>No accounts, no analytics or tracking, no ads and no cookies.</p>
+      <h2>What Rewind doesn't do</h2>
+      <p>No accounts, no ads, no cookies and no personal tracking. We count anonymous visits (which pages, which country, which kind of device) with Vercel Web Analytics, which loads from this site and keeps no cookies.</p>
 
       <p>The code is open, so you can check this yourself on <a class="link" href={repo}>GitHub</a>.</p>
     </article>

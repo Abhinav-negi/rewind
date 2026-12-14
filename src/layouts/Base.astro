@@ -51,6 +51,8 @@ const ldJson = (o: object) => JSON.stringify(o).replace(/</g, "\\u003c");
     {import.meta.env.PROD && path === "/app" && (
       <script is:inline>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js"));</script>
     )}
+    {/* Vercel Web Analytics: cookieless visit counts, served from this site */}
+    {import.meta.env.PROD && <script is:inline defer src="/_vercel/insights/script.js"></script>}
     <slot name="head" />
   </head>
   <body>

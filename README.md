@@ -2,6 +2,10 @@
 
 Type your chess.com username and Rewind reviews your games like chess.com's Game Review, for free, plus a personal coach built from your own mistakes.
 
+**▶ Use it now: [rewind-chess.vercel.app](https://rewind-chess.vercel.app)**
+
+![Rewind home page](docs/screenshot.png)
+
 - **Stockfish 19 runs in your browser.** No account, no server, nothing uploaded. Your games and reviews stay on your device (IndexedDB).
 - **Move grades:** Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder. Plus accuracy, an eval graph, best-move arrows and a plain-words note on every mistake.
 - **Coach:** trends across your games, your top 3 weak spots with tips, and practice puzzles from your own mistakes.

@@ -55,7 +55,7 @@ const og = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" vi
 <defs>${ground}${shadow(24)}<clipPath id="b"><rect width="480" height="480" rx="18"/></clipPath></defs>
 <rect width="1200" height="630" fill="url(#bg)"/>
 <g transform="translate(84 76) scale(2.5)">${mark("m")}</g>
-<text x="160" y="121" font-weight="700" font-size="46" letter-spacing="-1.6" fill="${ink}">Ply</text>
+<text x="160" y="121" font-weight="700" font-size="46" letter-spacing="-1.6" fill="${ink}">Rewind</text>
 <text font-weight="700" font-size="68" letter-spacing="-2.4" fill="${ink}"><tspan x="80" y="282">Free chess game</tspan><tspan x="80" y="360">review for your</tspan><tspan x="80" y="438">chess.com games</tspan></text>
 <text x="84" y="520" font-size="27" fill="${ink2}">Stockfish in your browser. No premium.</text>
 <g transform="translate(${bx} ${by})">

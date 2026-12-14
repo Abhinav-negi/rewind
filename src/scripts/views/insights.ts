@@ -130,7 +130,7 @@ export function insights(root: HTMLElement): () => void {
       main.innerHTML = `<div class="intro"><h1>Insights</h1></div><div class="card glass ins-wait">
         <p class="set-big num">${reviews.length} of ${MIN_REVIEWED} games reviewed</p>
         <div class="segbar">${Array.from({ length: MIN_REVIEWED }, (_, i) => `<i class="${i < reviews.length ? "on" : ""}"></i>`).join("")}</div>
-        <p class="muted">Your coach needs at least ${MIN_REVIEWED} reviewed games to spot patterns. Ply reviews your newest games in the background while the app is open.</p>
+        <p class="muted">Your coach needs at least ${MIN_REVIEWED} reviewed games to spot patterns. Rewind reviews your newest games in the background while the app is open.</p>
         <a class="btn btn-tinted" href="#/">Back to games</a></div>`;
       return;
     }

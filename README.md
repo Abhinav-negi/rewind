@@ -1,6 +1,6 @@
-# Ply: free chess.com game review
+# Rewind: free chess.com game review
 
-Type your chess.com username and Ply reviews your games like chess.com's Game Review, for free, plus a personal coach built from your own mistakes.
+Type your chess.com username and Rewind reviews your games like chess.com's Game Review, for free, plus a personal coach built from your own mistakes.
 
 - **Stockfish 19 runs in your browser.** No account, no server, nothing uploaded. Your games and reviews stay on your device (IndexedDB).
 - **Move grades:** Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder. Plus accuracy, an eval graph, best-move arrows and a plain-words note on every mistake.

@@ -1,4 +1,4 @@
-/* Ply design tokens: "Calm glass".
+/* Rewind design tokens: "Calm glass".
    Light values live on :root; dark redefines tokens only, so every component reads the same names. */
 
 :root {

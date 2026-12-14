@@ -78,7 +78,7 @@ function emptyCard(n: number): string {
     <div class="segbar ins-spark" aria-hidden="true">${Array.from({ length: MIN_REVIEWED }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>
     <div class="ins-tip">
       <span class="ins-tip-label">Insights unlock after ${MIN_REVIEWED} reviewed games</span>
-      <span class="ins-tip-text">Ply reviews your newest games in the background while this page is open.</span>
+      <span class="ins-tip-text">Rewind reviews your newest games in the background while this page is open.</span>
     </div>
   </div>`;
 }

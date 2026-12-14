@@ -1,4 +1,4 @@
-// Ply app entry: hash router (#/, #/g/<uuid>, #/insights, #/practice?ids=…) and start-up sync.
+// Rewind app entry: hash router (#/, #/g/<uuid>, #/insights, #/practice?ids=…) and start-up sync.
 import { savedUser } from "../lib/chesscom.ts";
 import { state, loadGames, refresh } from "./data.ts";
 import { home } from "./views/home.ts";

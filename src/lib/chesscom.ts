@@ -45,6 +45,7 @@ function save(key: string, value: string | null): void {
   }
 }
 
+// "ply:" keys are from the app's old name; keep them, or saved usernames and sync state are lost.
 export const savedUser = () => normalizeUser(load("ply:user"));
 export const saveUser = (name: string) => save("ply:user", mustUser(name));
 export const forgetUser = () => save("ply:user", null);

@@ -1,6 +1,6 @@
 # Third-party notices
 
-Ply is free software under the GNU GPL v3 (see `LICENSE`). It includes or builds on:
+Rewind is free software under the GNU GPL v3 (see `LICENSE`). It includes or builds on:
 
 | Part | Where | Licence |
 |---|---|---|
@@ -11,4 +11,4 @@ Ply is free software under the GNU GPL v3 (see `LICENSE`). It includes or builds
 | Win-percentage and accuracy formulas from [Lichess (lila)](https://github.com/lichess-org/lila) | re-implemented in `src/lib/review.ts` | AGPL-3.0 (formulas re-implemented) |
 | [Astro](https://astro.build) | build tool | MIT |
 
-Move-grade thresholds (Best to Blunder) follow chess.com's published expected-points table. Ply is not affiliated with Chess.com; it reads games through chess.com's public API.
+Move-grade thresholds (Best to Blunder) follow chess.com's published expected-points table. Rewind is not affiliated with Chess.com; it reads games through chess.com's public API.

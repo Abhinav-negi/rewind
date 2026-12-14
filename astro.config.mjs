@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { defineConfig } from "astro/config";
 
 // The public address lives only here. Base.astro reads it as Astro.site; robots.txt and sitemap.xml are written from it.
-const site = "https://ply-review.vercel.app";
+const site = "https://rewind-chess.vercel.app";
 const pages = ["/", "/privacy"]; // indexable pages only: not /app or /mock
 
 const seoFiles = {

@@ -1,4 +1,4 @@
-/* Ply components. Reads tokens.css only; no colour is defined here outside a token. */
+/* Rewind components. Reads tokens.css only; no colour is defined here outside a token. */
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; background: var(--ground); }

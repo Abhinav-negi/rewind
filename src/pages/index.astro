@@ -8,14 +8,14 @@ import Icon from "../components/Icon.astro";
 import { ORDER } from "../lib/grades";
 import "../styles/landing.css";
 
-const repo = "https://github.com/Abhinav-negi/ply";
+const repo = "https://github.com/Abhinav-negi/rewind";
 const description = "Free chess game analysis for your chess.com games, no Diamond needed. Stockfish grades every move in your browser, and a coach finds your patterns.";
 
 // One list feeds both the visible FAQ and the FAQPage JSON-LD.
 const faq = [
-  ["Is it really free, without chess.com Diamond?", "Yes. Ply gives you a full chess.com game review without premium or Diamond: no paid tier and no limit on reviews. The engine runs on your own device, so there is no server cost to pass on to you."],
-  ["Is it the same as the chess.com Game Review?", "No. Ply is a separate, independent tool. It also uses Stockfish and grades moves in a similar way, so results are close to what you know, but not identical."],
-  ["Do I need an account?", "No. Type any public chess.com username. Ply remembers it on this device, so next time your games are already there."],
+  ["Is it really free, without chess.com Diamond?", "Yes. Rewind gives you a full chess.com game review without premium or Diamond: no paid tier and no limit on reviews. The engine runs on your own device, so there is no server cost to pass on to you."],
+  ["Is it the same as the chess.com Game Review?", "No. Rewind is a separate, independent tool. It also uses Stockfish and grades moves in a similar way, so results are close to what you know, but not identical."],
+  ["Do I need an account?", "No. Type any public chess.com username. Rewind remembers it on this device, so next time your games are already there."],
   ["Is my data private?", "Your games come from chess.com's public archive and are analysed inside your browser. Nothing is uploaded, and your reviews are stored only on your device."],
   ["Does it work on iPhone?", "Yes. Open it in Safari, tap Share, then Add to Home Screen. It opens full screen like an app and keeps your reviews between visits."],
 ];
@@ -24,7 +24,7 @@ const jsonld = [
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    name: "Ply",
+    name: "Rewind",
     url: Astro.site!.href,
     description,
     applicationCategory: "GameApplication",
@@ -40,7 +40,7 @@ const jsonld = [
   },
 ];
 ---
-<Base title="Ply: free chess.com game review and Stockfish analysis" description={description} path="/" jsonld={jsonld}>
+<Base title="Rewind: free chess.com game review and Stockfish analysis" description={description} path="/" jsonld={jsonld}>
   <Fragment slot="head">
     <!-- Returning visitors go straight to the app. Same test as normalizeUser() in src/lib/chesscom.ts, so junk can't bounce back and forth. -->
     <script is:inline>try{if(/^[a-z0-9_-]{3,25}$/.test((localStorage.getItem("ply:user")||"").trim().toLowerCase()))location.replace("/app")}catch(e){}</script>
@@ -101,7 +101,7 @@ const jsonld = [
       </article>
       <article class="glass feat">
         <h3>A coach built from your own mistakes</h3>
-        <p>Ply looks across your games for the patterns that cost you points, then turns those positions into practice.</p>
+        <p>Rewind looks across your games for the patterns that cost you points, then turns those positions into practice.</p>
         <p class="quote"><Icon name="bulb" />62% of your blunders happen in the middlegame</p>
       </article>
       <article class="glass feat">
@@ -117,7 +117,7 @@ const jsonld = [
         <li>
           <span class="step-n num">1</span>
           <h3>Enter your chess.com username</h3>
-          <p>Ply loads your recent games from chess.com's public archive.</p>
+          <p>Rewind loads your recent games from chess.com's public archive.</p>
         </li>
         <li>
           <span class="step-n num">2</span>
@@ -147,7 +147,7 @@ const jsonld = [
 
   <footer class="foot">
     <div class="foot-in">
-      <p>Ply is not affiliated with Chess.com.</p>
+      <p>Rewind is not affiliated with Chess.com.</p>
       <span class="spacer"></span>
       <a class="link" href="/privacy">Privacy</a>
       <a class="link" href={repo}>Source code (GitHub)</a>

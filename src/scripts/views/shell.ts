@@ -3,9 +3,9 @@ import { forgetUser } from "../../lib/chesscom.ts";
 import { state } from "../data.ts";
 import { esc, icon } from "../ui.ts";
 
-const BRAND = `<a class="brand" href="#/" aria-label="Ply, your games">
+const BRAND = `<a class="brand" href="#/" aria-label="Rewind, your games">
   <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" fill="var(--sq-light)"/><path d="M0 0h12v24H0z" fill="var(--sq-dark)"/><circle cx="17.5" cy="6.5" r="4.2" fill="var(--g-brilliant)" stroke="#fff" stroke-width="1.5"/></svg>
-  <span class="brand-word">Ply</span></a>`;
+  <span class="brand-word">Rewind</span></a>`;
 
 /** `title` and `sub` must already be escaped. */
 export function topbar(o: { back?: string; backLabel?: string; title?: string; sub?: string; chip?: boolean } = {}): string {

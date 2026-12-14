@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://ply-review.vercel.app/sitemap.xml
+Sitemap: https://rewind-chess.vercel.app/sitemap.xml

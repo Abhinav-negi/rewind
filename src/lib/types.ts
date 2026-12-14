@@ -1,4 +1,4 @@
-// The contract every part of Ply agrees on. Change shapes here first, then the code that uses them.
+// The contract every part of Rewind agrees on. Change shapes here first, then the code that uses them.
 import type { Line, PosEval } from "./engine";
 export type { Line, PosEval };
 

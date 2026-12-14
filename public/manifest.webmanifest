@@ -1,6 +1,6 @@
 {
-  "name": "Ply: free chess game review",
-  "short_name": "Ply",
+  "name": "Rewind: free chess game review",
+  "short_name": "Rewind",
   "description": "Free Stockfish review of your chess.com games, with a personal coach. Runs in your browser.",
   "start_url": "/app",
   "scope": "/",

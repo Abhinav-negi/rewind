@@ -2,13 +2,14 @@
 
 export type StoreName = "games" | "analyses" | "practice";
 
-const BLOCKED = "This browser is blocking storage, so Ply can't save your games. Leave private browsing or allow site data, then reload.";
+const BLOCKED = "This browser is blocking storage, so Rewind can't save your games. Leave private browsing or allow site data, then reload.";
 let db: Promise<IDBDatabase> | null = null;
 
 function open(): Promise<IDBDatabase> {
   db ??= new Promise<IDBDatabase>((resolve, reject) => {
     const fail = () => reject(new Error(BLOCKED));
     try {
+      // "ply" is the app's old name; keep it, or every user loses their saved games and reviews.
       const req = indexedDB.open("ply", 1);
       req.onupgradeneeded = () => {
         const d = req.result;

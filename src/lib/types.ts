@@ -2,8 +2,9 @@
 import type { Line, PosEval } from "./engine";
 export type { Line, PosEval };
 
-export const DEPTH = 16; // picked from the stage-1 speed test: ~30-50 s per game on desktop
-export const ENGINE_ID = "sf19-lite-d16-mpv2"; // bump when DEPTH/engine changes, so old analyses get redone
+export const DEPTH = 20;
+export const NODES = 2_000_000; // per-position cap, so one hard position can't hold up a game. Measured: about 1 min for a 40-move game on a 12-thread laptop
+export const ENGINE_ID = "sf19-lite-d20-n2m-mpv2"; // bump when DEPTH/NODES/engine changes. Older analyses stay viewable and are redone only on request
 
 export type Color = "white" | "black";
 export type TimeClass = "bullet" | "blitz" | "rapid" | "daily";

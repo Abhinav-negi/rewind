@@ -14,6 +14,8 @@ const P = {
   daily: `<circle cx="12" cy="12" r="3.6"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>`,
   prev: `<path d="m14.5 6-6 6 6 6"/>`,
   next: `<path d="m9.5 6 6 6-6 6"/>`,
+  first: `<path d="m17.5 6-6 6 6 6M7 6v12"/>`,
+  last: `<path d="m6.5 6 6 6-6 6M17 6v12"/>`,
   down: `<path d="m7 10 5 5 5-5"/>`,
   back: `<path d="M15 5.5 8.5 12l6.5 6.5"/>`,
   retry: `<path d="M5 12a7 7 0 1 0 2.1-5"/><path d="M5 4.5V8h3.5"/>`,
@@ -96,7 +98,7 @@ export const RES_LABEL = { win: "Won", loss: "Lost", draw: "Draw" } as const;
 /** Progress ring (Home rows) for a fraction 0..1. */
 export function ring(frac: number): string {
   const C = 2 * Math.PI * 9, pct = Math.round(frac * 100);
-  return `<span class="ring"><svg viewBox="0 0 22 22" aria-hidden="true"><circle class="track" cx="11" cy="11" r="9" fill="none" stroke-width="2.4"/><circle class="val" cx="11" cy="11" r="9" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="${((C * pct) / 100).toFixed(2)} ${C.toFixed(2)}"/></svg>Analysing ${pct}%</span>`;
+  return `<span class="ring"><svg viewBox="0 0 22 22" aria-hidden="true"><circle class="track" cx="11" cy="11" r="9" fill="none" stroke-width="2.4"/><circle class="val" cx="11" cy="11" r="9" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="${((C * pct) / 100).toFixed(2)} ${C.toFixed(2)}"/></svg>Reviewing ${pct}%</span>`;
 }
 export const QUEUED = `<span class="queued"><svg viewBox="0 0 22 22" aria-hidden="true"><circle cx="11" cy="11" r="9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 3.2"/></svg>Queued</span>`;
 export const accPill = (acc: number) => `<span class="acc" aria-label="Accuracy ${acc.toFixed(1)}">${acc.toFixed(1)}</span>`;

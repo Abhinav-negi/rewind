@@ -3,10 +3,10 @@ import { all, get } from "../lib/store.ts";
 import { colorOf, sync } from "../lib/chesscom.ts";
 import { reviewGame } from "../lib/review.ts";
 import { loadBook } from "../lib/openings.ts";
-import { enqueue } from "../lib/queue.ts";
+import { enqueue, status, subscribe } from "../lib/queue.ts";
 import { practiceItems } from "../lib/insights.ts";
 import { ENGINE_ID } from "../lib/types.ts";
-import type { Analysis, Game, GameReview, PracticeItem } from "../lib/types.ts";
+import type { Analysis, Game, GameReview, PracticeItem, TimeClass } from "../lib/types.ts";
 
 export const state = { user: "", games: [] as Game[], hasOlder: true, syncing: false, error: "" };
 
@@ -27,7 +27,7 @@ export async function loadGames(): Promise<Game[]> {
 
 export const gameById = async (uuid: string) => state.games.find((g) => g.uuid === uuid) ?? get<Game>("games", uuid);
 
-/** Download new games (or one older month), then queue the newest unanalysed ones. Errors stay in state.error. */
+/** Download new games (or one older month). Nothing is analysed until the user asks. Errors stay in state.error. */
 export async function refresh(older = false): Promise<void> {
   state.syncing = true;
   state.error = "";
@@ -42,24 +42,32 @@ export async function refresh(older = false): Promise<void> {
   state.syncing = false;
   emit("status");
   emit("games");
-  if (!older) {
-    const done = new Set((await all<Analysis>("analyses").catch(() => [])).filter((a) => a.engine === ENGINE_ID).map((a) => a.uuid));
-    await enqueue(state.games.filter((g) => !done.has(g.uuid)).slice(0, 25));
-    emit("games"); // rows can now show "Queued"
-  }
+}
+
+/** Queue the newest `n` stored games of this kind that this engine hasn't analysed yet; returns how many were queued. */
+export async function reviewLast(n: number, filter: TimeClass | "all"): Promise<number> {
+  const games = state.games.filter((g) => filter === "all" || g.timeClass === filter).slice(0, n);
+  const saved = await Promise.all(games.map((g) => get<Analysis>("analyses", g.uuid)));
+  const fresh = games.filter((g, i) => saved[i]?.engine !== ENGINE_ID && status(g.uuid).state === "none");
+  await enqueue(fresh);
+  emit("games"); // rows can now show "Queued"
+  return fresh.length;
 }
 
 const reviews = new Map<string, GameReview>();
+subscribe((e) => { if (e.finished) reviews.delete(e.uuid); }); // a redone game must not keep its old review
 export const cachedReview = (uuid: string) => reviews.get(uuid);
 
-/** Graded review for a game, or undefined while it has no current analysis. One bad game must not break a list. */
+/** Graded review for a game, or undefined while it has no analysis (one from an older engine counts). One bad game must not break a list. */
 export async function reviewOf(game: Game, analysis?: Analysis): Promise<GameReview | undefined> {
   const hit = reviews.get(game.uuid);
   if (hit) return hit;
-  const a = analysis ?? (await get<Analysis>("analyses", game.uuid));
-  if (a?.engine !== ENGINE_ID) return;
+  const book = await loadBook().catch(() => undefined);
+  let a = analysis ?? (await get<Analysis>("analyses", game.uuid));
+  if (a && a.engine !== ENGINE_ID && status(game.uuid).state === "done") a = await get<Analysis>("analyses", game.uuid); // redone since it was read
+  if (!a) return;
   try {
-    const r = reviewGame(game, a, await loadBook().catch(() => undefined));
+    const r = reviewGame(game, a, book);
     reviews.set(game.uuid, r);
     return r;
   } catch (e) {
@@ -67,7 +75,7 @@ export async function reviewOf(game: Game, analysis?: Analysis): Promise<GameRev
   }
 }
 
-/** Reviews of every stored game that has a current analysis, newest first. */
+/** Reviews of every stored game that has an analysis, newest first. */
 export async function allReviews(): Promise<GameReview[]> {
   const byId = new Map((await all<Analysis>("analyses")).map((a) => [a.uuid, a]));
   const out: GameReview[] = [];

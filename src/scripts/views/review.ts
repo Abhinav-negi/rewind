@@ -1,4 +1,5 @@
-// One game's review: board with eval bar, eval graph, summary, current-move card, move list and controls.
+// One game's review: overall report, board with eval bar and players, coach card, move list, eval graph and controls.
+// Position 0 doubles as the report screen: its card carries "Start review".
 import { Chess } from "chess.js";
 import type { Key } from "@lichess-org/chessground/types";
 import { colorOf, resultFor } from "../../lib/chesscom.ts";
@@ -7,18 +8,24 @@ import { get } from "../../lib/store.ts";
 import { prioritize, status, subscribe } from "../../lib/queue.ts";
 import { parseGame, fmtEval, winPercent, basicGrade } from "../../lib/review.ts";
 import { GRADES, ORDER } from "../../lib/grades.ts";
-import type { Analysis, Color, Game, GameReview, Grade, Line, MoveReview } from "../../lib/types.ts";
+import { ENGINE_ID } from "../../lib/types.ts";
+import type { Analysis, Color, Game, GameReview, Grade, Line, MoveReview, Phase } from "../../lib/types.ts";
 import { state, gameById, reviewOf } from "../data.ts";
 import { allowMoves, makeBoard, type Board } from "../board.ts";
 import { retry, type Retry, type RetryState } from "../retry.ts";
-import { esc, icon, badge, cap, tcLabel, ago, resultText, fmtClock, fmtSpent } from "../ui.ts";
+import { esc, icon, badge, cap, tcLabel, ago, resultText, fmtClock, fmtSpent, openingFromPgn } from "../ui.ts";
 import { topbar } from "./shell.ts";
 
 const FIXABLE = new Set<Grade>(["inaccuracy", "mistake", "miss", "blunder"]);
-const NOTABLE = new Set<Grade>(["brilliant", "great", "inaccuracy", "mistake", "miss", "blunder"]);
+const QUIET = new Set<Grade>(["best", "excellent", "good", "book"]); // badges drawn softer in the move list
+// Said when review.ts has no note of its own for the move.
+const PLAIN: Partial<Record<Grade, string>> = {
+  best: "The engine's first choice here.", excellent: "Almost as strong as the best move.",
+  good: "A sound move, with something a little stronger available.", book: "A known opening move.",
+};
+const PHASES: Phase[] = ["opening", "middlegame", "endgame"];
 const DOTS: Partial<Record<Grade, string>> = { mistake: "diamond", miss: "triangle", blunder: "circle" }; // shape, not colour alone
-const W = 400, H = 76;
-const desktop = () => matchMedia("(min-width: 900px)").matches;
+const H = 64;
 
 const moveNo = (ply: number) => `${Math.ceil(ply / 2)}${ply % 2 ? "." : "…"}`;
 const sym = (g?: Grade) => (g && /^[!?]+$/.test(GRADES[g].sym) ? GRADES[g].sym : "");
@@ -32,11 +39,12 @@ export function review(root: HTMLElement, uuid: string): () => void {
   void (async () => {
     const game = await gameById(uuid).catch(() => undefined);
     if (!alive) return;
-    if (!game || !colorOf(game, state.user)) {
-      root.querySelector("main")!.innerHTML = `<div class="gone glass"><h1>Game not found</h1><p class="muted">It isn't saved on this device for ${esc(state.user)}.</p><a class="btn btn-tinted" href="#/">Back to games</a></div>`;
-      return;
-    }
-    stops.push(mount(root, game));
+    const gone = (title: string, text: string) => {
+      root.querySelector("main")!.innerHTML = `<div class="gone glass"><h1>${title}</h1><p class="muted">${text}</p><a class="btn btn-tinted" href="#/">Back to games</a></div>`;
+    };
+    if (!game || !colorOf(game, state.user)) return gone("Game not found", `It isn't saved on this device for ${esc(state.user)}.`);
+    try { stops.push(mount(root, game)); }
+    catch (e) { console.error(e); gone("Can't open this game", "Its moves couldn't be read."); }
   })();
   return () => { alive = false; stops.forEach((f) => f()); };
 }
@@ -47,65 +55,102 @@ function mount(root: HTMLElement, game: Game): () => void {
   const { fens, moves: parsed } = parseGame(game.pgn);
   const n = parsed.length;
   let rv: GameReview | undefined, an: Analysis | undefined;
-  let ply = n ? 1 : 0;
-  let board: Board | undefined, rt: Retry | undefined, checked = false;
+  let ply = 0;
+  let board: Board | undefined, rt: Retry | undefined, checked = false, broken = false, redo = ""; // redo: where a deeper second review stands, "" = not asked for
   // Free play: your own moves from game position `base`. Going back to the game clears it.
   type Step = { uci: string; san: string; fen: string; eval?: Line; grade?: Grade; end?: "Checkmate" | "Draw" };
   let ex: { base: number; baseEval?: Line; line: Step[] } | undefined, exToken = 0;
 
   const tcl = tcLabel(game.timeControl);
-  const sub = `${resultText(game, me, resultFor(game, state.user))} · ${esc(cap(game.timeClass))}${tcl ? " " + esc(tcl) : ""} · ${ago(game.end)}`;
+  const result = resultText(game, me, resultFor(game, state.user));
+  const sub = `${esc(cap(game.timeClass))}${tcl ? " " + esc(tcl) : ""} · ${ago(game.end)}`;
+  const strip = (c: Color) => `<div class="pstrip" data-side="${c}"><span class="disc ${c}"></span><span class="pname">${esc(game[c].username)}</span><span class="prating num">${esc(game[c].rating)}</span><span class="spacer"></span><span class="clock num"></span></div>`;
   root.innerHTML = `${topbar({ back: "#/", backLabel: "Back to games", title: `vs ${esc(game[them].username)}`, sub, chip: false })}
-  <main class="review">
+  <main class="review game">
     <section class="stage" aria-label="Board">
       <div class="evalbar v${me === "black" ? " flip" : ""}"><div class="fill"></div></div>
       <div class="board-col">
-        <div class="evalstrip"><div class="evalbar h"><div class="fill"></div></div><span class="num evalnum"></span></div>
+        ${strip(them)}
+        <div class="evalbar h"><div class="fill"></div></div>
         <div class="board main-board" role="img"></div>
+        ${strip(me)}
       </div>
     </section>
-    <aside class="side">
-      <section class="sec summary" aria-label="Summary"></section>
-      <section class="sec graph" aria-label="Evaluation over the game"></section>
+    <aside class="side" aria-label="Move by move">
       <section class="sec movecard" aria-label="Current move" aria-live="polite"></section>
       <section class="sec movelist" aria-label="Moves"><div class="moves"></div></section>
+      <section class="sec graph" aria-label="Evaluation over the game"></section>
       <nav class="dock controls" aria-label="Move controls">
+        <button class="icon-btn" type="button" data-go="first" aria-label="First: back to the report">${icon("first")}</button>
         <button class="icon-btn" type="button" data-step="-1" aria-label="Previous move">${icon("prev")}</button>
-        <button class="btn btn-primary" type="button" data-next disabled>Next mistake</button>
         <button class="icon-btn" type="button" data-step="1" aria-label="Next move">${icon("next")}</button>
+        <button class="icon-btn" type="button" data-go="last" aria-label="Last move">${icon("last")}</button>
+        <button class="btn btn-primary" type="button" data-next disabled>Next mistake</button>
       </nav>
     </aside>
+    <aside class="sec report" aria-label="Overall review"></aside>
   </main>`;
   const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
-  const side = $(".side"), card = $(".movecard"), list = $(".movelist"), graph = $(".graph"), boardEl = $(".main-board");
+  const card = $(".movecard"), list = $(".movelist"), graph = $(".graph"), boardEl = $(".main-board");
   board = makeBoard(boardEl, me);
 
   const mv = (p: number): MoveReview | undefined => rv?.moves[p - 1];
   const mistakes = () => (rv?.moves ?? []).filter((m) => m.color === me && FIXABLE.has(m.grade)).map((m) => m.ply);
 
   // ---------- parts ----------
-  function summary() {
-    const player = (c: Color) => `<th scope="col"><span class="disc ${c}"></span><span class="pname">${esc(game[c].username)}</span><span class="prating num">${esc(game[c].rating)}${c === me ? " · You" : ""}</span></th>`;
-    const acc = (c: Color) => (rv ? rv.accuracy[c].toFixed(1) : "–");
-    const counts = ORDER.map((g) => ({ g, you: rv?.counts[me][g] ?? 0, opp: rv?.counts[them][g] ?? 0 }));
-    const table = (rows: typeof counts) => `<table class="gtable"><caption class="sr">Moves by grade</caption>
-      <thead><tr><th scope="col"><span class="sr">Grade</span></th><th scope="col">You</th><th scope="col">Opp.</th></tr></thead>
-      <tbody>${rows.map((c) => `<tr><th scope="row">${badge(c.g, "sm", true)}</th><td class="num${c.you ? "" : " zero"}">${c.you}</td><td class="num${c.opp ? "" : " zero"}">${c.opp}</td></tr>`).join("")}</tbody></table>`;
-    $(".summary").innerHTML = `<table class="sumtable"><caption class="sr">Players and accuracy</caption>
-      <thead><tr><td></td>${player(me)}${player(them)}</tr></thead>
-      <tbody><tr class="accrow"><th scope="row">Accuracy</th><td class="num">${acc(me)}</td><td class="num">${acc(them)}</td></tr></tbody></table>
-      ${rv ? `<div class="grades">${table(counts.slice(0, 5))}${table(counts.slice(5))}</div>` : ""}`;
+  function report() {
+    const player = (c: Color) => `<th scope="col"><span class="pname">${esc(game[c].username)}</span><span class="prating num"><span class="disc ${c}"></span>${esc(game[c].rating)}${c === me ? " · You" : ""}</span></th>`;
+    const row = (label: string, value: (c: Color) => string, cls = "") => {
+      const td = (c: Color) => { const v = value(c); return `<td class="num${v === "0" || v === "–" ? " zero" : ""}">${v}</td>`; };
+      return `<tr class="${cls}">${td(me)}<th scope="row">${label}</th>${td(them)}</tr>`;
+    };
+    const opening = rv?.opening?.name ?? openingFromPgn(game.pgn);
+    $(".report").innerHTML = `<header class="rp-head"><h1>${result}</h1>${opening ? `<p class="muted">${esc(opening)}</p>` : ""}</header>
+      <table class="rp-table rp-acc"><caption class="sr">Players and accuracy</caption>
+        <thead><tr>${player(me)}<td></td>${player(them)}</tr></thead>
+        <tbody>${row("Accuracy", (c) => rv?.accuracy[c].toFixed(1) ?? "–")}</tbody></table>
+      <table class="rp-table rp-grades"><caption class="sr">Moves by grade, you then your opponent</caption>
+        <tbody>${ORDER.map((g) => row(badge(g, "md", true), (c) => String(rv?.counts[c][g] ?? "–"))).join("")}</tbody></table>
+      <table class="rp-table rp-phases"><caption>Accuracy by phase</caption>
+        <tbody>${PHASES.map((p) => row(cap(p), (c) => rv?.phaseAccuracy[c][p]?.toFixed(1) ?? "–")).join("")}</tbody></table>
+      <p class="rp-deep"></p>`;
+    deeper();
+  }
+
+  const current = () => an?.engine === ENGINE_ID;
+  /** A review by an older, shallower engine stays up, with one quiet way to redo it. */
+  function deeper() {
+    $(".rp-deep").innerHTML = !rv || current() ? ""
+      : redo.endsWith("%") ? `Reviewing again, deeper: <span class="num">${redo}</span>`
+      : `${redo} <button class="link" type="button" data-again>Review again, deeper</button>`;
+  }
+
+  /** Time left for `c` after ply p: their last clock so far, or the starting time. */
+  function clockAt(c: Color, p: number): string {
+    for (let i = p; i > 0; i--) if (parsed[i - 1].color === c && parsed[i - 1].clock !== undefined) return fmtClock(parsed[i - 1].clock!);
+    const base = /^(\d+)(\+\d+)?$/.exec(game.timeControl)?.[1];
+    return base ? fmtClock(Number(base)) : "";
+  }
+  function players() {
+    const turn = fens[ply].split(" ")[1] === "b" ? "black" : "white";
+    for (const el of root.querySelectorAll<HTMLElement>(".pstrip")) {
+      const c = el.dataset.side as Color;
+      el.classList.toggle("turn", c === turn);
+      const t = clockAt(c, ply);
+      el.querySelector(".clock")!.innerHTML = t && `<span class="sr">Clock </span>${t}`;
+    }
   }
 
   function progress(done: number, total: number) {
     const pct = total ? Math.round((done / total) * 100) : 0;
-    graph.innerHTML = `<div class="analysing"><div class="an-head"><span>Analysing this game</span><span class="num">${pct}%</span></div>
-      <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Analysis progress"><i style="width:${pct}%"></i></div>
-      <p class="faint">Stockfish runs on this device. Grades appear when it's done.</p></div>`;
+    if (rv) { redo = `${pct}%`; return deeper(); } // the old review keeps its place until the new one is saved
+    graph.innerHTML = `<div class="analysing"><div class="an-head"><span>Reviewing</span><span class="num">${pct}%</span></div>
+      <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Analysis progress"><i style="width:${pct}%"></i></div></div>`;
   }
 
   function drawGraph() {
     if (!rv) return;
+    const W = Math.max(1, graph.clientWidth - 32); // drawn at real size (minus the padding), so dots stay round
     const x = (i: number) => (n ? (i / n) * W : 0), y = (w: number) => H - (w / 100) * H;
     const area = `M0 ${H} ` + rv.whiteWin.map((w, i) => `L${x(i).toFixed(1)} ${y(w).toFixed(1)}`).join(" ") + ` L${W} ${H} Z`;
     const dots = rv.moves.filter((m) => DOTS[m.grade]).map((m) => {
@@ -128,7 +173,7 @@ function mount(root: HTMLElement, game: Game): () => void {
       for (const p of [2 * k + 1, 2 * k + 2]) {
         if (p > n) break;
         const g = mv(p)?.grade;
-        h += `<button type="button" class="m" data-ply="${p}">${esc(parsed[p - 1].san)}${g && NOTABLE.has(g) ? badge(g, "sm") : ""}</button>`;
+        h += `<button type="button" class="m${p === ply && !ex ? " cur" : ""}" data-ply="${p}">${esc(parsed[p - 1].san)}${g ? `<span class="${QUIET.has(g) ? "quiet" : ""}">${badge(g, "sm")}</span>` : ""}</button>`;
       }
     }
     $(".moves").innerHTML = h;
@@ -140,13 +185,21 @@ function mount(root: HTMLElement, game: Game): () => void {
     const line = an?.evals[ply];
     const evalTxt = rv ? (line === null ? "#" : fmtEval(line?.lines[0] ?? null, "white")) : "";
     if (!p) {
-      card.innerHTML = `<div class="mc-head"><div><div class="mc-san">Starting position</div><div class="mc-grade">${n} moves · use the arrows to step through</div></div></div>`;
+      const ms = mistakes();
+      const [title, text] = rv
+        ? ["Your review is ready", `You played at <b class="num">${rv.accuracy[me].toFixed(1)}</b> accuracy, ${esc(game[them].username)} at <b class="num">${rv.accuracy[them].toFixed(1)}</b>. ${ms.length ? `${ms.length} of your moves ${ms.length === 1 ? "is" : "are"} worth another look.` : "No mistakes to fix in this one."}`]
+        : broken ? ["This game has no review yet", "You can still step through the moves."]
+        : checked ? ["Reviewing this game", "Stockfish is grading every move on this device, which can take a few minutes. You can already step through them."]
+        : ["Starting position", `${n} moves`];
+      card.innerHTML = `<div class="mc-head"><div><div class="mc-san">${title}</div></div></div><p class="mc-note">${text}</p>
+        ${rv && n ? `<button class="btn btn-primary btn-block" type="button" data-start>Start review</button>` : ""}`;
       return;
     }
-    const note = m ? (m.note ?? (m.best && m.grade !== "book" ? `Best was ${m.best.san}.` : "")) : "";
+    const best = m?.best && m.grade !== "book" ? ` Best was ${m.best.san}.` : "";
+    const note = m ? (m.note ?? (PLAIN[m.grade] ?? "") + best) : "";
     const noteHtml = esc(note).replace(/Best was (\S+?)([ .])/, "Best was <b>$1</b>$2");
     // review.ts already puts the clock into mistake notes; don't say it twice.
-    const clock = m?.clock !== undefined && !note.includes("You spent") ? `${m.spent !== undefined ? fmtSpent(m.spent) + " spent · " : ""}${fmtClock(m.clock)} left` : "";
+    const clock = m?.clock !== undefined && !note.includes("You spent") ? `${m.spent !== undefined ? cap(fmtSpent(m.spent)) + " spent · " : ""}${fmtClock(m.clock)} left` : "";
     const canRetry = m && m.color === me && FIXABLE.has(m.grade) && an?.evals[ply - 1];
     card.innerHTML = `<div class="mc-head">
         ${m ? badge(m.grade, "lg") : ""}
@@ -155,7 +208,7 @@ function mount(root: HTMLElement, game: Game): () => void {
       </div>
       ${noteHtml ? `<p class="mc-note">${noteHtml}</p>` : ""}
       <div class="mc-foot">
-        <div class="mc-meta">${clock ? `<span class="num">${clock}</span>` : ""}${m?.opening ? `<span>${esc(m.opening.name)}</span>` : ""}</div>
+        <div class="mc-meta">${clock ? `<span class="num">${clock}</span>` : ""}${m?.opening && m.grade === "book" ? `<span>${esc(m.opening.name)}</span>` : ""}</div>
         ${canRetry ? `<button class="btn btn-tinted retry" type="button" data-retry>${icon("retry")}Retry</button>` : ""}
       </div>`;
   }
@@ -185,10 +238,7 @@ function mount(root: HTMLElement, game: Game): () => void {
     let m;
     try { m = c.move({ from: orig, to: dest, promotion }); } catch { return ex ? showLine() : go(ply); }
     if (!ex && m.lan === parsed[ply]?.uci) return go(ply + 1); // the game's own move: stay on the main line
-    if (!ex) {
-      ex = { base: ply, line: [] };
-      if (desktop()) side.scrollTop = side.scrollHeight; // pins the sticky move card fully in view on short screens
-    }
+    ex ??= { base: ply, line: [] };
     ex.line.push({ uci: m.lan, san: m.san, fen: c.fen(), end: c.isCheckmate() ? "Checkmate" : c.isGameOver() ? "Draw" : undefined });
     showLine();
   }
@@ -233,7 +283,6 @@ function mount(root: HTMLElement, game: Game): () => void {
     const w = s.end === "Checkmate" ? (whiteMoved ? 100 : 0) : s.end ? 50 : s.eval && winPercent(s.eval);
     if (w !== undefined) for (const b of root.querySelectorAll<HTMLElement>(".evalbar")) b.style.setProperty("--w", `${w.toFixed(1)}%`);
     const evalTxt = s.end === "Checkmate" ? "#" : s.end ? "½" : s.eval ? fmtEval(s.eval, "white") : "…";
-    $(".evalnum").textContent = evalTxt;
     for (const el of list.querySelectorAll(".m.cur")) el.classList.remove("cur");
     boardEl.setAttribute("aria-label", `Your line, after ${s.san}${s.grade ? `, ${GRADES[s.grade].label.toLowerCase()}` : ""}.${best ? " Arrow shows the engine's best reply." : ""}`);
     lineCard(s, evalTxt, best);
@@ -284,25 +333,23 @@ function mount(root: HTMLElement, game: Game): () => void {
     root.querySelector("main")!.style.setProperty("--lm", m ? `var(--g-${m.grade})` : "");
     const w = rv ? `${rv.whiteWin[ply].toFixed(1)}%` : "50%";
     for (const b of root.querySelectorAll<HTMLElement>(".evalbar")) b.style.setProperty("--w", w);
-    const line = an?.evals[ply];
-    $(".evalnum").textContent = rv ? (line === null ? "#" : fmtEval(line?.lines[0] ?? null, "white")) : "";
     for (const el of list.querySelectorAll(".m.cur")) el.classList.remove("cur");
     const cur = list.querySelector<HTMLElement>(`.m[data-ply="${ply}"]`);
     cur?.classList.add("cur");
+    const nb = $("[data-next]"); // on the report, "Start review" is the main button
+    nb.classList.toggle("btn-primary", !!ply);
+    nb.classList.toggle("btn-tinted", !ply);
+    players();
     drawGraph();
     moveCard();
     if (scroll) keepVisible(cur);
   }
 
-  // Desktop: the side panel scrolls under a sticky move card and controls; keep the current move between them.
+  /** Scroll only the move list (a column on desktop, a sideways strip on phones), and as little as possible, to show the move and one neighbour. */
   function keepVisible(cur: HTMLElement | null) {
-    if (!desktop() || side.scrollHeight <= side.clientHeight) return;
-    if (!cur) { side.scrollTop = 0; return; }
-    const top = cur.offsetTop, h = cur.offsetHeight;
-    const lo = side.scrollTop + card.offsetHeight, hi = side.scrollTop + side.clientHeight - $(".controls").offsetHeight;
-    // Scroll as little as possible (one spare row), so the summary stays in view for as long as it can.
-    if (top - h < lo) side.scrollTop -= lo - (top - h);
-    else if (top + 2 * h > hi) side.scrollTop += top + 2 * h - hi;
+    if (!cur) return list.scrollTo(0, 0);
+    const fit = (pos: number, at: number, size: number, view: number) => Math.max(at + 2 * size - view, Math.min(pos, at - size));
+    list.scrollTo(fit(list.scrollLeft, cur.offsetLeft, cur.offsetWidth, list.clientWidth), fit(list.scrollTop, cur.offsetTop, cur.offsetHeight, list.clientHeight));
   }
 
   function nextMistake() {
@@ -311,12 +358,12 @@ function mount(root: HTMLElement, game: Game): () => void {
   }
 
   function graded() {
-    summary();
+    report();
     moveList();
     const nb = $<HTMLButtonElement>("[data-next]"), ms = mistakes();
     nb.disabled = !ms.length;
     nb.textContent = ms.length ? "Next mistake" : "No mistakes";
-    if (ex) showLine(); else go(ply, false); // analysis finishing mustn't wipe a line you're exploring
+    if (ex) showLine(); else if (!rt) go(ply, false); // a review finishing mustn't wipe your line or end a Retry
   }
 
   // ---------- events ----------
@@ -324,6 +371,10 @@ function mount(root: HTMLElement, game: Game): () => void {
     const t = e.target as HTMLElement;
     const step = t.closest<HTMLElement>("[data-step]");
     if (step) return ex ? lineStep(Number(step.dataset.step)) : go(ply + Number(step.dataset.step));
+    const end = t.closest<HTMLElement>("[data-go]");
+    if (end) return go(end.dataset.go === "last" ? n : 0);
+    if (t.closest("[data-again]")) return start();
+    if (t.closest("[data-start]")) { go(1); return $("[data-step='1']").focus({ preventScroll: true }); } // the button just left the page
     if (t.closest("[data-next]")) return nextMistake();
     const m = t.closest<HTMLElement>(".m[data-ply]");
     if (m) return go(Number(m.dataset.ply));
@@ -352,6 +403,8 @@ function mount(root: HTMLElement, game: Game): () => void {
     if (e.altKey || e.ctrlKey || e.metaKey || (e.target as Element).closest?.("input, textarea")) return;
     if (e.key === "ArrowLeft") { e.preventDefault(); if (ex) lineStep(-1); else go(ply - 1); }
     if (e.key === "ArrowRight") { e.preventDefault(); if (ex) lineStep(1); else go(ply + 1); }
+    if (e.key === "Home") { e.preventDefault(); go(0); }
+    if (e.key === "End") { e.preventDefault(); go(n); }
   };
   document.addEventListener("keydown", onKey);
 
@@ -363,41 +416,53 @@ function mount(root: HTMLElement, game: Game): () => void {
     rv = await reviewOf(game, an);
     return !!rv;
   }
-  function failed() {
-    graph.innerHTML = `<div class="analysing"><p>Couldn't analyse this game.</p><button class="btn btn-tinted" type="button" data-again>Try again</button></div>`;
-    graph.querySelector("[data-again]")!.addEventListener("click", (e) => { e.stopPropagation(); start(); });
+  function failed(stopped = false) {
+    if (rv) { redo = stopped ? "Stopped." : "That didn't work."; return deeper(); }
+    broken = true;
+    moveCard();
+    graph.innerHTML = `<div class="analysing"><p>${stopped ? "The review was stopped." : "Couldn't review this game."}</p><button class="btn btn-tinted" type="button" data-again>${stopped ? "Start again" : "Try again"}</button></div>`;
+  }
+  async function ended(stopped = false) {
+    await load();
+    if (!alive) return;
+    if (rv && current()) graded(); else failed(stopped);
   }
   function start() {
+    broken = false;
+    moveCard();
+    unsub();
+    unsub = subscribe((e) => {
+      if (e.uuid !== game.uuid) return;
+      if (!e.finished) return progress(e.done, e.total);
+      clearInterval(watchdog);
+      unsub();
+      ended(e.total === 0); // stopBatch() reports a dropped game as 0 of 0
+    });
     prioritize(game);
     const s = status(game.uuid);
     progress(s.done ?? 0, s.total ?? 0);
-    // The queue drops a failed game without an event, so look in now and then.
+    // No event comes for a game that was already saved before we asked, so look in now and then.
     clearInterval(watchdog);
-    watchdog = window.setInterval(async () => {
+    watchdog = window.setInterval(() => {
       const st = status(game.uuid).state;
       if (st !== "none" && st !== "done") return;
       clearInterval(watchdog);
-      if (!(await load()) && alive) failed();
-      else if (alive) { unsub(); graded(); }
+      unsub();
+      void ended();
     }, 3000);
   }
 
-  summary();
+  report();
   moveList();
   go(ply);
   void (async () => {
     const ok = await load();
     checked = true;
     if (!alive) return;
-    if (ok) return graded();
-    moveCard();
-    unsub = subscribe(async (e) => {
-      if (e.uuid !== game.uuid) return;
-      if (!e.finished) return progress(e.done, e.total);
-      clearInterval(watchdog);
-      unsub();
-      if (await load()) { if (alive) graded(); } else if (alive) failed();
-    });
+    if (ok) {
+      graded();
+      if (current() || status(game.uuid).state === "none") return; // else it's being redone right now: follow along
+    }
     start();
   })();
 

@@ -51,8 +51,8 @@
   --ground-light: rgba(255, 255, 255, 0.7);
 
   /* Panels */
-  --panel: rgba(255, 255, 255, 0.62);
-  --panel-strong: rgba(255, 255, 255, 0.8);
+  --panel: rgba(252, 253, 251, 0.74);
+  --panel-strong: rgba(253, 254, 252, 0.9);
   --panel-sunk: rgba(23, 32, 28, 0.04);
   --panel-border: rgba(23, 32, 28, 0.08);
   --panel-highlight: rgba(255, 255, 255, 0.9);
@@ -60,8 +60,8 @@
 
   /* Ink */
   --ink: #17201C;
-  --ink-2: #55605B;
-  --ink-3: #87918C;
+  --ink-2: #48534E;
+  --ink-3: #5C6661;
   --hairline: rgba(23, 32, 28, 0.09);
   --hairline-strong: rgba(23, 32, 28, 0.16);
 
@@ -74,9 +74,9 @@
   --focus: #4C6B8A;
 
   /* Results */
-  --win: #2F8A5B;
-  --loss: #C24A48;
-  --draw: #87918C;
+  --win: #26774C;
+  --loss: #B23F3E;
+  --draw: #5C6661;
 
   /* Board: cream + muted sage */
   --sq-light: #EFE9DA;
@@ -85,16 +85,16 @@
   --coord-on-dark: rgba(247, 243, 232, 0.92);
   --arrow: #1F6E50; /* read by Board.astro at mount: SVG attributes can't take var() */
   --eval-white: #F5F2EA;
-  --eval-black: #2A312E;
+  --eval-black: #3A4440;
 
   /* Grades: glyph is the primary signal, colour the secondary */
   --g-brilliant: #1C9AA6;
   --g-great: #4A78CC;
   --g-best: #2F9460;
-  --g-excellent: #84A83A;
-  --g-good: #7E9A8E;
+  --g-excellent: #769A2E;
+  --g-good: #76948A;
   --g-book: #A07D55;
-  --g-inaccuracy: #D2A21E;
+  --g-inaccuracy: #BC8C12;
   --g-mistake: #E0672E;
   --g-miss: #B8558F;
   --g-blunder: #C8383A;
@@ -110,56 +110,49 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --ground: #111614;
-    --ground-top: #171D1B;
-    --ground-bottom: #0D1110;
-    --ground-light: rgba(255, 255, 255, 0.035);
+    /* Slate-green, clearly lighter than black: ground < panel < panel-strong */
+    --ground: #303936;
+    --ground-top: #36403C;
+    --ground-bottom: #2B3431;
+    --ground-light: rgba(255, 255, 255, 0.04);
 
-    --panel: rgba(32, 40, 37, 0.62);
-    --panel-strong: rgba(38, 47, 44, 0.86);
-    --panel-sunk: rgba(255, 255, 255, 0.035);
-    --panel-border: rgba(255, 255, 255, 0.075);
-    --panel-highlight: rgba(255, 255, 255, 0.07);
-    --bar: rgba(20, 26, 24, 0.72);
+    --panel: rgba(63, 74, 69, 0.84);
+    --panel-strong: rgba(73, 85, 80, 0.94);
+    --panel-sunk: rgba(16, 22, 19, 0.16);
+    --panel-border: rgba(255, 255, 255, 0.08);
+    --panel-highlight: rgba(255, 255, 255, 0.06);
+    --bar: rgba(54, 64, 60, 0.84);
 
-    --ink: #ECF1EE;
-    --ink-2: #A4AFAA;
-    --ink-3: #6F7A75;
-    --hairline: rgba(255, 255, 255, 0.08);
-    --hairline-strong: rgba(255, 255, 255, 0.14);
+    --ink: #EEF2EF;
+    --ink-2: #D0D8D3;
+    --ink-3: #BEC8C3;
+    --hairline: rgba(255, 255, 255, 0.09);
+    --hairline-strong: rgba(255, 255, 255, 0.17);
 
-    --action: #ECF1EE;
-    --action-ink: #111614;
-    --action-hover: #FFFFFF;
-    --tint: rgba(255, 255, 255, 0.07);
-    --tint-hover: rgba(255, 255, 255, 0.11);
-    --focus: #8FB0D0;
+    --action: #E9EEEA;
+    --action-ink: #232A27;
+    --action-hover: #F6F8F6;
+    --tint: rgba(255, 255, 255, 0.08);
+    --tint-hover: rgba(255, 255, 255, 0.13);
+    --focus: #9DBCDA;
 
-    --win: #52B482;
-    --loss: #E26B67;
-    --draw: #7D8883;
+    --win: #86D8AC;
+    --loss: #F8B0AC;
+    --draw: #BEC8C3;
 
-    --sq-light: #D3CCBA;
-    --sq-dark: #75896F;
-    --coord-on-light: rgba(70, 88, 66, 0.9);
-    --coord-on-dark: rgba(240, 236, 224, 0.9);
-    --eval-white: #E4E0D4;
-    --eval-black: #0B0F0E;
+    --sq-light: #E4DDCB;
+    --sq-dark: #82977D;
+    --eval-white: #EAE6DA;
+    --eval-black: #1E2522;
 
-    --g-brilliant: #36B0BB;
-    --g-great: #6C93E2;
-    --g-best: #47AC77;
-    --g-excellent: #9BBD52;
-    --g-good: #94AEA3;
-    --g-book: #B8956C;
-    --g-inaccuracy: #E2B43A;
-    --g-mistake: #EE7D45;
-    --g-miss: #CF6EA6;
-    --g-blunder: #E0524F;
+    --g-great: #5F88D8;
+    --g-best: #3A9F6A;
+    --g-miss: #C766A0;
+    --g-blunder: #DD4F4D;
 
-    --shadow-sm: 0 1px 1px rgba(0, 0, 0, 0.3), 0 2px 6px -2px rgba(0, 0, 0, 0.4);
-    --shadow-panel: 0 1px 1px rgba(0, 0, 0, 0.25), 0 12px 30px -10px rgba(0, 0, 0, 0.5), 0 30px 60px -24px rgba(0, 0, 0, 0.45);
-    --shadow-float: 0 2px 4px rgba(0, 0, 0, 0.3), 0 20px 44px -12px rgba(0, 0, 0, 0.6), 0 40px 80px -30px rgba(0, 0, 0, 0.5);
-    --shadow-board: 0 1px 2px rgba(0, 0, 0, 0.4), 0 24px 56px -20px rgba(0, 0, 0, 0.7);
+    --shadow-sm: 0 1px 1px rgba(12, 18, 15, 0.14), 0 2px 6px -2px rgba(12, 18, 15, 0.22);
+    --shadow-panel: 0 1px 1px rgba(12, 18, 15, 0.12), 0 12px 30px -12px rgba(12, 18, 15, 0.32);
+    --shadow-float: 0 2px 4px rgba(12, 18, 15, 0.18), 0 20px 44px -12px rgba(12, 18, 15, 0.45);
+    --shadow-board: 0 1px 2px rgba(12, 18, 15, 0.22), 0 20px 48px -20px rgba(12, 18, 15, 0.5);
   }
 }

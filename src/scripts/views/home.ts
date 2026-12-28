@@ -1,9 +1,11 @@
-// Home: the insights card, a time-control filter and the games list, patched live while analysis runs.
+// Home: "review my last 10 / 20", the insights card, a time-control filter and the games list, patched live while reviews run.
 import { colorOf, resultFor } from "../../lib/chesscom.ts";
-import { status, subscribe } from "../../lib/queue.ts";
+import { batchStatus, status, stopBatch, subscribe } from "../../lib/queue.ts";
 import { buildInsights, type Insights } from "../../lib/insights.ts";
-import type { Game, TimeClass } from "../../lib/types.ts";
-import { state, on, refresh, cachedReview, reviewOf, allReviews } from "../data.ts";
+import { get } from "../../lib/store.ts";
+import { ENGINE_ID } from "../../lib/types.ts";
+import type { Analysis, Game, TimeClass } from "../../lib/types.ts";
+import { state, on, refresh, cachedReview, reviewOf, allReviews, reviewLast } from "../data.ts";
 import { esc, icon, tcLabel, ago, openingFromPgn, RES_LABEL, cap, ring, QUEUED, accPill, pathOf, TIME_CLASSES } from "../ui.ts";
 import { topbar, wireChip } from "./shell.ts";
 
@@ -11,13 +13,16 @@ export const MIN_REVIEWED = 3;
 const PAGE = 100; // rows drawn at a time: a busy account has thousands of games a month
 let filter: TimeClass | "all" = "all"; // kept between visits in this session
 let shown = PAGE;
+// The batch started from this page, kept while you visit a game: which games it covers, and how the last one ended.
+let batch: { ids: string[]; stopped: boolean } | undefined;
+let outcome: { title: string; text: string; bad?: boolean } | undefined;
 
 function stCell(g: Game): string {
   const r = cachedReview(g.uuid), me = colorOf(g, state.user)!;
-  if (r) return accPill(r.accuracy[me]);
   const s = status(g.uuid);
-  if (s.state === "running") return ring(s.total ? s.done! / s.total : 0);
-  return s.state === "queued" ? QUEUED : "";
+  if (s.state === "running") return ring(s.total ? s.done! / s.total : 0); // before the pill: an older review may be being redone
+  if (s.state === "queued") return QUEUED;
+  return r ? accPill(r.accuracy[me]) : `<span class="todo">Open to review</span>`;
 }
 
 function row(g: Game): string {
@@ -78,17 +83,26 @@ function emptyCard(n: number): string {
     <div class="segbar ins-spark" aria-hidden="true">${Array.from({ length: MIN_REVIEWED }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>
     <div class="ins-tip">
       <span class="ins-tip-label">Insights unlock after ${MIN_REVIEWED} reviewed games</span>
-      <span class="ins-tip-text">Rewind reviews your newest games in the background while this page is open.</span>
+      <span class="ins-tip-text">Review your last 10 games and your trends and weak spots show up here.</span>
     </div>
   </div>`;
 }
+
+const plural = (n: number) => `${n} game${n === 1 ? "" : "s"}`;
+const leftText = (ms: number) => (ms < 60_000 ? "Less than a minute left" : `About ${Math.round(ms / 60_000)} min left`);
+
+const BATCH_RUN = `<div class="b-head"><h2 role="status"></h2><span class="b-eta num"></span></div>
+  <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Review progress"><i></i></div>
+  <div class="b-row"><p>Keep this page open. You can open any game meanwhile.</p><button class="btn btn-tinted" type="button" data-stop>Stop</button></div>`;
+const BATCH_IDLE = `<h2 role="status"></h2><p></p>
+  <div class="b-row"><button class="btn btn-primary" type="button" data-last="10"></button><button class="btn btn-tinted" type="button" data-last="20"></button></div>`;
 
 export function home(root: HTMLElement): () => void {
   let alive = true;
   root.dataset.view = "home";
   root.innerHTML = `${topbar({ play: true })}
   <main class="home">
-    <div class="ins-slot"></div>
+    <div class="home-top"><section class="batch glass" aria-label="Review several games"></section><div class="ins-slot"></div></div>
     <div class="listhead">
       <h1>Games</h1>
       <div class="seg filter" role="group" aria-label="Time control">
@@ -102,6 +116,7 @@ export function home(root: HTMLElement): () => void {
   wireChip(root);
   const list = root.querySelector<HTMLElement>(".list")!, more = root.querySelector<HTMLButtonElement>(".more")!;
   const line = root.querySelector<HTMLElement>(".syncline")!, slot = root.querySelector<HTMLElement>(".ins-slot")!;
+  const box = root.querySelector<HTMLElement>(".batch")!;
   const visible = () => state.games.filter((g) => filter === "all" || g.timeClass === filter);
 
   function renderList() {
@@ -118,6 +133,76 @@ export function home(root: HTMLElement): () => void {
     more.disabled = state.syncing;
     more.textContent = state.syncing && more.dataset.loading ? "Loading…" : "Load older games";
   }
+
+  // ---------- review my last 10 / 20 ----------
+  let starting = false;
+  /** `frac`: how far the game under review is, 0..1. Text is patched in place, so Stop keeps its focus. */
+  function renderBatch(frac = 0) {
+    const b = batchStatus(), mode = b ? "run" : "idle";
+    if (box.dataset.mode !== mode) { box.dataset.mode = mode; box.innerHTML = b ? BATCH_RUN : BATCH_IDLE; }
+    const h = box.querySelector("h2")!;
+    const say = (el: Element, text: string) => { if (el.textContent !== text) el.textContent = text; }; // unchanged text isn't announced again
+    if (b) {
+      const pct = Math.round((Math.min(b.done + frac, b.total) / b.total) * 100);
+      say(h, `Reviewing ${Math.min(b.done + 1, b.total)} of ${b.total}`);
+      say(box.querySelector(".b-eta")!, b.etaMs === undefined ? "Working out the time…" : leftText(b.etaMs));
+      box.querySelector<HTMLElement>(".pbar i")!.style.width = `${pct}%`;
+      box.querySelector(".pbar")!.setAttribute("aria-valuenow", String(pct));
+      return;
+    }
+    const kind = filter === "all" ? "" : `${filter} `;
+    say(h, outcome?.title ?? "Review your games");
+    h.classList.toggle("err", !!outcome?.bad);
+    say(box.querySelector("p")!, outcome?.text ?? "Stockfish goes through your latest games on this device and grades every move.");
+    for (const btn of box.querySelectorAll<HTMLButtonElement>("[data-last]")) {
+      say(btn, `Review my last ${btn.dataset.last}${kind && ` ${kind.trim()}`}`);
+      btn.disabled = starting || !visible().length;
+    }
+  }
+
+  /** The batch is over: count what really got reviewed, so a game that failed is never reported as done. */
+  async function settle() {
+    const b = batch;
+    batch = undefined;
+    if (b) {
+      const saved = await Promise.all(b.ids.map((id) => get<Analysis>("analyses", id).catch(() => undefined)));
+      const got = saved.filter((a) => a?.engine === ENGINE_ID).length; // an older engine's review doesn't count
+      const missing = b.ids.length - got;
+      outcome = !missing ? { title: `Done, ${plural(got)} reviewed`, text: "Open any of them below to step through it." }
+        : b.stopped ? { title: "Stopped", text: `${got} of ${b.ids.length} reviewed. Start again to pick up the rest.` }
+        : { title: `${missing} of ${plural(b.ids.length)} couldn't be reviewed`, text: "Start again to retry, or open the game to review it on its own.", bad: true };
+    }
+    if (alive) { renderBatch(); renderList(); }
+  }
+
+  box.addEventListener("click", async (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest("[data-stop]")) {
+      if (batch) batch.stopped = true;
+      stopBatch();
+      return;
+    }
+    const n = Number(t.closest<HTMLElement>("[data-last]")?.dataset.last);
+    if (!n || starting) return;
+    starting = true;
+    outcome = undefined;
+    batch = { ids: visible().slice(0, n).map((g) => g.uuid), stopped: false };
+    renderBatch();
+    try {
+      const queued = await reviewLast(n, filter);
+      if (!queued) { outcome = { title: "Nothing new to review", text: `Your last ${plural(batch?.ids.length ?? n)} here are already reviewed or in progress.` }; batch = undefined; }
+    } catch (err) {
+      console.error(err);
+      batch = undefined;
+      outcome = { title: "Couldn't start the review", text: "Try again in a moment.", bad: true };
+    }
+    starting = false;
+    if (batch && !batchStatus()) return void settle(); // it already ended, e.g. its only game couldn't be read
+    if (!alive) return;
+    renderBatch();
+    renderList(); // rows can now show "Queued"
+    box.querySelector<HTMLElement>("[data-stop]")?.focus({ preventScroll: true }); // the button you pressed is gone
+  });
 
   let busy = false, again = false;
   async function renderInsight() {
@@ -138,6 +223,8 @@ export function home(root: HTMLElement): () => void {
     filter = b.dataset.f as typeof filter;
     shown = PAGE;
     for (const x of root.querySelectorAll(".filter button")) x.setAttribute("aria-pressed", String(x === b));
+    if (!batch) outcome = undefined; // it was about the other filter
+    renderBatch();
     renderList();
   });
   more.addEventListener("click", async () => {
@@ -150,13 +237,17 @@ export function home(root: HTMLElement): () => void {
   line.addEventListener("click", (e) => { if ((e.target as HTMLElement).closest("[data-retry]")) void refresh(); });
 
   const unsub = subscribe((e) => {
+    renderBatch(e.finished || !e.total ? 0 : e.done / e.total);
+    if (batch && !starting && !batchStatus()) void settle();
     const cell = list.querySelector(`[data-uuid="${CSS.escape(e.uuid)}"] .st`);
     if (!e.finished) { if (cell) cell.innerHTML = ring(e.total ? e.done / e.total : 0); return; }
     const g = state.games.find((x) => x.uuid === e.uuid);
-    if (g) void reviewOf(g).then(() => alive && renderInsight());
+    if (g) void reviewOf(g).then(() => { if (alive) void renderInsight(); });
   });
-  const offs = [on("games", () => { renderList(); void renderInsight(); }), on("status", renderLine)];
+  const offs = [on("games", () => { renderBatch(); renderList(); void renderInsight(); }), on("status", renderLine)];
 
+  if (batch && !batchStatus()) void settle(); // it ended while you were on another page
+  renderBatch();
   renderList();
   renderLine();
   void renderInsight();

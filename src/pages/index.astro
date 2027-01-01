@@ -50,24 +50,26 @@ const jsonld = [
     <div class="nav-in">
       <Brand href="/" />
       <span class="spacer"></span>
-      <a class="btn btn-quiet src" href={repo}>Source code</a>
+      <a class="btn btn-quiet src" href="#h-h">How it works</a><a class="btn btn-quiet src" href={repo}>Source code</a>
     </div>
   </header>
 
   <main>
     <section class="hero">
       <div class="hero-copy">
-        <h1>Free chess game review for your chess.com games</h1>
-        <p class="lede">Stockfish analyses every move right in your browser. No account, no premium, nothing to install.</p>
+        <p class="review-label">Free chess.com game review</p>
+        <h1>Find the move you missed.</h1>
+        <p class="lede">Replay your games, try a better move and practise the mistakes you keep making.</p>
         <form class="field hero-form">
           <label class="sr" for="u">chess.com username</label>
           <input id="u" placeholder="Your chess.com username" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="username" enterkeyhint="go" aria-describedby="u-msg" />
           <button class="btn btn-primary" type="submit">Review my games</button>
         </form>
-        <p class="hint" id="u-msg" aria-live="polite">Works with any public chess.com account.</p>
+        <p class="hint" id="u-msg" aria-live="polite">Stockfish runs in your browser. No sign-up needed.</p>
       </div>
 
       <figure class="hero-visual">
+        <div class="lesson-head"><strong>Try a position</strong><span>After 5. Nxe5</span></div>
         <Board
           class="hero-board"
           fen="rn1qkbnr/ppp2p1p/3p2p1/4N3/2B1P1b1/2N5/PPPP1PPP/R1BQK2R b KQkq - 0 5"
@@ -75,15 +77,11 @@ const jsonld = [
           grade="brilliant"
           label="Légal's trap: White plays 5.Nxe5, a brilliant move that leaves the queen hanging."
         />
-        <figcaption class="glass float">
-          <div class="float-head">
-            <Badge grade="brilliant" size="lg" />
-            <div>
-              <div class="float-san">5. Nxe5!!</div>
-              <div class="float-grade">Brilliant</div>
-            </div>
-          </div>
-          <p>Leaves the queen to be taken. After Bxd1, Bxf7+ Ke7 and Nd5 is mate.</p>
+        <figcaption>
+          <details class="lesson">
+            <summary>Why does Nxe5 work?</summary>
+            <p>White leaves the queen undefended to set a trap. If Black takes it with <strong>5…Bxd1</strong>, White forces mate with <strong>6. Bxf7+ Ke7 7. Nd5#</strong>. The bishop and both knights cover the king’s escapes.</p>
+          </details>
         </figcaption>
       </figure>
     </section>

@@ -20,14 +20,18 @@ main { max-width: 1160px; margin-inline: auto; padding-inline: max(20px, env(saf
 .hint { margin-top: 12px; font-size: var(--fs-13); color: var(--ink-3); padding-left: 4px; }
 .hint.err { color: var(--loss); font-weight: 600; }
 
-.hero-visual { margin: 0; position: relative; padding-bottom: 104px; }
+.hero-visual { margin: 0; position: relative; align-self: center; width: min(100%, 520px); }
 .hero-visual .hero-board { border-radius: 12px; }
-.float { position: absolute; z-index: 5; left: 14px; right: 14px; bottom: 0; padding: 16px 18px; border-radius: var(--r-lg);
-  background: var(--panel); box-shadow: inset 0 1px 0 var(--panel-highlight), var(--shadow-float); }
-.float-head { display: flex; align-items: center; gap: 12px; }
-.float-san { font-family: var(--font-display); font-size: var(--fs-20); font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
-.float-grade { font-size: var(--fs-13); font-weight: 600; color: var(--ink-2); }
-.float p { margin-top: 10px; font-size: var(--fs-15); line-height: 1.45; }
+.review-label { margin-bottom: 18px; font-size: var(--fs-13); text-transform: uppercase; letter-spacing: .1em; color: var(--ink-2); }
+.lesson-head, .lesson summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-block: 16px; font-weight: 650; }
+.lesson-head span, .lesson summary::after { color: var(--ink-2); font-weight: 500; font-size: var(--fs-15); }
+.lesson summary { cursor: pointer; list-style: none; }
+.lesson summary::-webkit-details-marker { display: none; }
+.lesson summary::after { content: "Show answer →"; }
+.lesson[open] summary::after { content: "Hide answer ↑"; }
+.lesson p { line-height: 1.55; color: var(--ink-2); }
+#h-h { scroll-margin-top: 80px; }
+@media (max-width: 390px) { .nav .src[href="#h-h"] { display:none; } }
 
 .sec-title { font-size: var(--fs-24); letter-spacing: -0.025em; margin-bottom: 16px; text-wrap: balance; }
 .features { display: grid; gap: 12px; padding-top: 56px; }
@@ -72,7 +76,7 @@ main { max-width: 1160px; margin-inline: auto; padding-inline: max(20px, env(saf
   .nav-in { padding-inline: 32px 20px; }
   main { padding-inline: 32px; }
   /* min 360px keeps the copy column readable before the board takes its 520px */
-  .hero { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 520px); align-items: center; gap: 72px; padding: 88px 0 56px; min-height: calc(100dvh - 56px - 40px); }
+  .hero { display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 520px); align-items: center; gap: 72px; padding: 32px 0 36px; min-height: calc(100dvh - 56px - 40px); }
   .hero h1 { font-size: clamp(2.75rem, 4.6vw, var(--fs-60)); line-height: 1.02; max-width: 13.5ch; }
   .lede { font-size: var(--fs-20); margin-top: 22px; }
   /* Row when it fits; when the column is narrow the button wraps under the input instead of squeezing it */
@@ -80,9 +84,6 @@ main { max-width: 1160px; margin-inline: auto; padding-inline: max(20px, env(saf
   .hero-form input { flex: 999 1 14em; height: 52px; } /* 14em: the whole placeholder fits before the row forms */
   .hero-form .btn { flex: 1 0 auto; min-height: 52px; padding: 0 22px; }
   .hero-visual { padding: 0; }
-  /* hang past the board by up to 56px, but never past the viewport edge */
-  .float { left: auto; right: calc(-1 * min(56px, max(8px, (100vw - 1160px) / 2))); bottom: -44px; width: 300px; }
-
   .features { grid-template-columns: 1fr 1fr; gap: 16px; padding-top: 96px; }
   .features .sec-title { grid-column: 1 / -1; }
   .feat { padding: 28px; }
